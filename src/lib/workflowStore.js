@@ -1,0 +1,140 @@
+const STORAGE_KEY = "nudgexr.workflow-store.v1";
+const NODE_TYPES = new Set(["trigger", "condition", "message", "delay", "action"]);
+
+const DEFAULT_WORKFLOWS = [
+  {
+    id: "workflow-onboarding",
+    name: "High-Value Client Onboarding",
+    status: "draft",
+    triggers: ["Deal value > $100k", "First VR meeting"],
+    nodes: [
+      { id: "n1", type: "trigger", x: 40, y: 40, title: "Deal value > $100k", content: "Start when the deal meets the configured threshold." },
+      { id: "n2", type: "condition", x: 300, y: 40, title: "Client response time", content: "Evaluate the response-time condition." },
+      { id: "n3", type: "message", x: 560, y: 20, title: "Premium offer", content: "Prepare a premium-offer message for review." },
+      { id: "n4", type: "action", x: 560, y: 180, title: "Draft contract", content: "Create a contract draft; do not send automatically." }
+    ],
+    connections: [
+      { from: "n1", to: "n2" },
+      { from: "n2", to: "n3" },
+      { from: "n2", to: "n4" }
+    ],
+    settings: { autoExecute: false, notifications: false, activityLog: true },
+    lastModified: "2026-12-13T00:00:00.000Z"
+  },
+  {
+    id: "workflow-objection",
+    name: "Objection Handling Sequence",
+    status: "draft",
+    triggers: ["Price objection detected", "Competitor mentioned"],
+    nodes: [
+      { id: "o1", type: "trigger", x: 40, y: 80, title: "Objection received", content: "A sales representative records an objection." },
+      { id: "o2", type: "condition", x: 340, y: 80, title: "Classify objection", content: "Select the objection category." },
+      { id: "o3", type: "message", x: 640, y: 80, title: "Prepare response", content: "Draft a response for human review." }
+    ],
+    connections: [{ from: "o1", to: "o2" }, { from: "o2", to: "o3" }],
+    settings: { autoExecute: false, notifications: false, activityLog: true },
+    lastModified: "2026-12-13T00:00:00.000Z"
+  }
+];
+
+function clone(value) {
+  return JSON.parse(JSON.stringify(value));
+}
+
+function validateWorkflow(workflow) {
+  const errors = [];
+  if (!workflow || typeof workflow !== "object") return ["Workflow must be an object."];
+  if (typeof workflow.id !== "string" || !workflow.id.trim()) errors.push("Workflow ID is required.");
+  if (typeof workflow.name !== "string" || !workflow.name.trim() || workflow.name.length > 100) errors.push("Workflow name must contain 1–100 characters.");
+  if (!["draft", "active", "paused"].includes(workflow.status)) errors.push("Workflow status is invalid.");
+  if (!Array.isArray(workflow.nodes) || workflow.nodes.length === 0 || workflow.nodes.length > 100) errors.push("Workflow must contain 1–100 nodes.");
+  if (!Array.isArray(workflow.connections) || workflow.connections.length > 300) errors.push("Workflow connections are invalid.");
+
+  const nodes = Array.isArray(workflow.nodes) ? workflow.nodes : [];
+  const ids = new Set();
+  for (const node of nodes) {
+    if (!node || typeof node.id !== "string" || !node.id.trim()) errors.push("Every node requires a unique ID.");
+    else if (ids.has(node.id)) errors.push(`Duplicate node ID: ${node.id}`);
+    else ids.add(node.id);
+    if (!NODE_TYPES.has(node?.type)) errors.push(`Unsupported node type: ${node?.type}`);
+    if (!Number.isFinite(node?.x) || !Number.isFinite(node?.y)) errors.push("Node coordinates must be finite numbers.");
+    if (typeof node?.title !== "string" || !node.title.trim()) errors.push("Every node requires a title.");
+  }
+
+  const edges = Array.isArray(workflow.connections) ? workflow.connections : [];
+  const edgeKeys = new Set();
+  const indegree = new Map([...ids].map((id) => [id, 0]));
+  const adjacency = new Map([...ids].map((id) => [id, []]));
+  for (const edge of edges) {
+    if (!edge || !ids.has(edge.from) || !ids.has(edge.to)) {
+      errors.push("Every connection must reference existing nodes.");
+      continue;
+    }
+    if (edge.from === edge.to) errors.push("Self-connections are not allowed.");
+    const key = `${edge.from}->${edge.to}`;
+    if (edgeKeys.has(key)) errors.push(`Duplicate connection: ${key}`);
+    edgeKeys.add(key);
+    adjacency.get(edge.from).push(edge.to);
+    indegree.set(edge.to, indegree.get(edge.to) + 1);
+  }
+
+  if (ids.size && errors.length === 0) {
+    const queue = [...indegree.entries()].filter(([, degree]) => degree === 0).map(([id]) => id);
+    let visited = 0;
+    while (queue.length) {
+      const current = queue.shift();
+      visited += 1;
+      for (const next of adjacency.get(current)) {
+        indegree.set(next, indegree.get(next) - 1);
+        if (indegree.get(next) === 0) queue.push(next);
+      }
+    }
+    if (visited !== ids.size) errors.push("Workflow graph must be acyclic.");
+  }
+
+  return errors;
+}
+
+function loadWorkflows(storage = globalThis.localStorage) {
+  if (!storage) return clone(DEFAULT_WORKFLOWS);
+  try {
+    const raw = storage.getItem(STORAGE_KEY);
+    if (!raw) return clone(DEFAULT_WORKFLOWS);
+    const parsed = JSON.parse(raw);
+    if (parsed?.version !== 1 || !Array.isArray(parsed.workflows) || parsed.workflows.length === 0) {
+      return clone(DEFAULT_WORKFLOWS);
+    }
+    const valid = parsed.workflows.filter((workflow) => validateWorkflow(workflow).length === 0);
+    return valid.length ? valid : clone(DEFAULT_WORKFLOWS);
+  } catch (_) {
+    return clone(DEFAULT_WORKFLOWS);
+  }
+}
+
+function saveWorkflows(workflows, storage = globalThis.localStorage) {
+  if (!storage) throw new Error("Local storage is unavailable.");
+  if (!Array.isArray(workflows) || workflows.length === 0 || workflows.length > 100) {
+    throw new Error("A workflow store must contain 1–100 workflows.");
+  }
+  for (const workflow of workflows) {
+    const errors = validateWorkflow(workflow);
+    if (errors.length) throw new Error(errors.join(" "));
+  }
+  storage.setItem(STORAGE_KEY, JSON.stringify({ version: 1, workflows }));
+}
+
+function createWorkflow() {
+  const id = globalThis.crypto?.randomUUID?.() || `workflow-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  return {
+    id,
+    name: "Untitled workflow",
+    status: "draft",
+    triggers: [],
+    nodes: [{ id: `${id}-trigger`, type: "trigger", x: 40, y: 40, title: "New trigger", content: "Configure this trigger before activation." }],
+    connections: [],
+    settings: { autoExecute: false, notifications: false, activityLog: true },
+    lastModified: new Date().toISOString()
+  };
+}
+
+export { STORAGE_KEY, DEFAULT_WORKFLOWS, validateWorkflow, loadWorkflows, saveWorkflows, createWorkflow };

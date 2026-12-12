@@ -32,3 +32,8 @@ Workflow definitions are validated and stored in browser-local storage using a v
 This is a local prototype, not a workflow execution engine. Automatic execution is disabled; no external messages, contracts, payments or CRM actions are triggered. Do not store credentials or sensitive customer data in browser-local workflow definitions.
 
 Run `npm test`, `npm run lint` and `npm run build` before release.
+
+
+## Engineering roadmap
+
+See [UPGRADE_ROADMAP.md](UPGRADE_ROADMAP.md) for prioritized gaps, implementation order and release gates.

@@ -1,4 +1,5 @@
 const STORAGE_KEY = "nudgexr.workflow-store.v1";
+const MAX_WORKFLOW_EXPORT_BYTES = 256 * 1024;
 const NODE_TYPES = new Set(["trigger", "condition", "message", "delay", "action"]);
 
 const DEFAULT_WORKFLOWS = [
@@ -123,6 +124,46 @@ function saveWorkflows(workflows, storage = globalThis.localStorage) {
   storage.setItem(STORAGE_KEY, JSON.stringify({ version: 1, workflows }));
 }
 
+function exportWorkflows(workflows) {
+  if (!Array.isArray(workflows) || workflows.length === 0 || workflows.length > 100) {
+    throw new Error("A workflow export must contain 1–100 workflows.");
+  }
+  for (const workflow of workflows) {
+    const errors = validateWorkflow(workflow);
+    if (errors.length) throw new Error(errors.join(" "));
+  }
+  const serialized = JSON.stringify({ version: 1, workflows });
+  if (new TextEncoder().encode(serialized).byteLength > MAX_WORKFLOW_EXPORT_BYTES) {
+    throw new Error("Workflow export exceeds the 256 KiB size limit.");
+  }
+  return serialized;
+}
+
+function importWorkflows(serialized) {
+  if (typeof serialized !== "string" || !serialized.trim()) {
+    throw new Error("Workflow import must be a non-empty JSON string.");
+  }
+  if (new TextEncoder().encode(serialized).byteLength > MAX_WORKFLOW_EXPORT_BYTES) {
+    throw new Error("Workflow import exceeds the 256 KiB size limit.");
+  }
+
+  let parsed;
+  try {
+    parsed = JSON.parse(serialized);
+  } catch (_) {
+    throw new Error("Workflow import is not valid JSON.");
+  }
+  if (parsed?.version !== 1 || !Array.isArray(parsed.workflows) ||
+      parsed.workflows.length === 0 || parsed.workflows.length > 100) {
+    throw new Error("Workflow import must use version 1 and contain 1–100 workflows.");
+  }
+  const errors = parsed.workflows.flatMap((workflow, index) =>
+    validateWorkflow(workflow).map((error) => `Workflow ${index + 1}: ${error}`)
+  );
+  if (errors.length) throw new Error(errors.join(" "));
+  return clone(parsed.workflows);
+}
+
 function createWorkflow() {
   const id = globalThis.crypto?.randomUUID?.() || `workflow-${Date.now()}-${Math.random().toString(16).slice(2)}`;
   return {
@@ -137,4 +178,4 @@ function createWorkflow() {
   };
 }
 
-export { STORAGE_KEY, DEFAULT_WORKFLOWS, validateWorkflow, loadWorkflows, saveWorkflows, createWorkflow };
+export { STORAGE_KEY, DEFAULT_WORKFLOWS, MAX_WORKFLOW_EXPORT_BYTES, validateWorkflow, loadWorkflows, saveWorkflows, exportWorkflows, importWorkflows, createWorkflow };

@@ -2,6 +2,8 @@ import React, { useMemo, useState } from 'react';
 import { Play, Plus, Settings, Trash2, Zap, MessageSquare, Clock, CheckCircle, GitBranch } from 'lucide-react';
 import {
   createWorkflow,
+  exportWorkflows,
+  importWorkflows,
   loadWorkflows,
   saveWorkflows,
   validateWorkflow,
@@ -84,6 +86,40 @@ const WorkflowEditor: React.FC = () => {
     setSelectedWorkflowId(next[0].id);
   };
 
+  const handleExport = () => {
+    try {
+      const serialized = exportWorkflows(workflows);
+      const blob = new Blob([serialized], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = 'nudgexr-workflows-v1.json';
+      anchor.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setNotice('Workflow definitions exported. Imported files are validated and never executed.');
+      setNoticeIsError(false);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : 'Unable to export workflows.');
+      setNoticeIsError(true);
+    }
+  };
+
+  const handleImport = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    try {
+      const imported = importWorkflows(await file.text());
+      commit(imported);
+      setSelectedWorkflowId(imported[0].id);
+      setNotice('Imported ' + imported.length + ' validated workflow(s). No workflow was executed.');
+      setNoticeIsError(false);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : 'Unable to import workflows.');
+      setNoticeIsError(true);
+    } finally {
+      event.target.value = '';
+    }
+  };
   const handleValidate = () => {
     if (!selectedWorkflow) return;
     const errors = validateWorkflow(selectedWorkflow);
@@ -137,6 +173,11 @@ const WorkflowEditor: React.FC = () => {
             <p className="text-gray-300">Design and validate local workflow definitions</p>
           </div>
           <div className="flex flex-wrap gap-3">
+            <button onClick={handleExport} className="px-5 py-3 bg-slate-600 hover:bg-slate-700 text-white rounded-lg">Export JSON</button>
+            <label className="px-5 py-3 bg-slate-600 hover:bg-slate-700 text-white rounded-lg cursor-pointer">
+              Import JSON
+              <input type="file" accept="application/json,.json" onChange={handleImport} className="sr-only" aria-label="Import workflow JSON" />
+            </label>
             <button onClick={handleValidate} className="px-5 py-3 bg-green-600 hover:bg-green-700 text-white rounded-lg flex items-center gap-2">
               <Play className="w-4 h-4" /> Validate workflow
             </button>

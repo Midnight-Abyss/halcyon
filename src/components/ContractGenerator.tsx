@@ -1,15 +1,16 @@
 import React, { useState } from 'react';
-import { FileText, Download, Send, Edit3, Check, X, Printer } from 'lucide-react';
+import { FileText, Download, Send, Edit3, Check, Printer } from 'lucide-react';
+import type { Deal } from '../types/deal';
 
 interface ContractGeneratorProps {
-  currentDeal: any;
+  currentDeal: Deal | null;
 }
 
 const ContractGenerator: React.FC<ContractGeneratorProps> = ({ currentDeal }) => {
   const [contractType, setContractType] = useState('standard');
   const [isGenerating, setIsGenerating] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
-  const [signatureStatus, setSignatureStatus] = useState('pending');
+  const [signatureStatus] = useState<'pending' | 'signed' | 'rejected'>('pending');
 
   const contractTypes = [
     { id: 'standard', name: 'Standard Package', template: 'Basic service agreement' },

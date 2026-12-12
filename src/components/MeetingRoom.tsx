@@ -41,7 +41,7 @@ const MeetingRoom: React.FC<MeetingRoomProps> = ({ room, isVRMode }) => {
   };
 
   return (
-    <div className={`relative w-full h-full bg-gradient-to-br ${roomStyles[room]} overflow-hidden`}>
+    <div className={`relative w-full h-full bg-gradient-to-br ${roomStyles[room]} overflow-hidden ${isVRMode ? 'ring-2 ring-blue-400' : ''}`}>
       {/* Background Pattern */}
       <div className="absolute inset-0 opacity-10">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_1px_1px,rgba(255,255,255,0.3)_1px,transparent_0)] [background-size:20px_20px]"></div>

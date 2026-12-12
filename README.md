@@ -27,7 +27,7 @@ npm run dev
 
 ## Workflow editor status
 
-Workflow definitions are validated and stored in browser-local storage using a versioned schema. The editor supports creating and deleting workflows, dragging nodes onto the canvas, editing node labels/descriptions, and checking graph integrity (unique node IDs, valid connections and cycle detection).
+Workflow definitions are validated and stored in browser-local storage using a versioned schema. The editor supports creating and deleting workflows, dragging nodes onto the canvas, editing node labels/descriptions, checking graph integrity (unique node IDs, valid connections and cycle detection), and bounded version-1 JSON import/export (256 KiB maximum, 100 workflows maximum). Import validates every graph before returning data; it never executes imported workflows.
 
 This is a local prototype, not a workflow execution engine. Automatic execution is disabled; no external messages, contracts, payments or CRM actions are triggered. Do not store credentials or sensitive customer data in browser-local workflow definitions.
 

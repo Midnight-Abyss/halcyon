@@ -6,10 +6,11 @@ import WorkflowEditor from './components/WorkflowEditor';
 import Analytics from './components/Analytics';
 import ContractGenerator from './components/ContractGenerator';
 import AIAssistant from './components/AIAssistant';
+import type { Deal } from './types/deal';
 
 function App() {
   const [activeTab, setActiveTab] = useState('vr-interface');
-  const [currentDeal, setCurrentDeal] = useState(null);
+  const [currentDeal, setCurrentDeal] = useState<Deal | null>(null);
 
   const renderActiveComponent = () => {
     switch (activeTab) {

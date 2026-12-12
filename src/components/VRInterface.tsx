@@ -1,21 +1,22 @@
-import React, { useState, useEffect } from 'react';
-import { Video, Mic, MicOff, Users, Settings, Maximize } from 'lucide-react';
+import React, { useState } from 'react';
+import { Video, Mic, MicOff, Settings, Maximize } from 'lucide-react';
+import type { Deal } from '../types/deal';
 import Avatar from './Avatar';
 import MeetingRoom from './MeetingRoom';
 import VoiceControls from './VoiceControls';
 
 interface VRInterfaceProps {
-  currentDeal: any;
-  setCurrentDeal: (deal: any) => void;
+  currentDeal: Deal | null;
+  setCurrentDeal: (deal: Deal | null) => void;
 }
 
 const VRInterface: React.FC<VRInterfaceProps> = ({ currentDeal, setCurrentDeal }) => {
   const [isMuted, setIsMuted] = useState(false);
   const [isVRMode, setIsVRMode] = useState(false);
-  const [participants, setParticipants] = useState([
+  const participants = [
     { id: 1, name: 'John Sales Agent', role: 'agent', avatar: 'agent-1' },
     { id: 2, name: 'Sarah Client', role: 'client', avatar: 'client-1' },
-  ]);
+  ];
 
   const [currentRoom, setCurrentRoom] = useState('modern-office');
 
@@ -114,6 +115,7 @@ const VRInterface: React.FC<VRInterfaceProps> = ({ currentDeal, setCurrentDeal }
                   <span className="text-gray-300">Stage:</span>
                   <span className="text-blue-400">{currentDeal.stage}</span>
                 </div>
+                <button onClick={() => setCurrentDeal(null)} className="mt-3 text-xs text-blue-300 hover:text-blue-200">Clear selected deal</button>
               </div>
             </div>
           </div>

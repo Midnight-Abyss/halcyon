@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Volume2, VolumeX, Mic } from 'lucide-react';
+import { Volume2, Mic } from 'lucide-react';
 
 interface VoiceControlsProps {
   isMuted: boolean;

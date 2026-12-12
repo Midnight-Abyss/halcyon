@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { STORAGE_KEY, DEFAULT_WORKFLOWS, validateWorkflow, loadWorkflows, saveWorkflows } from "../src/lib/workflowStore.js";
+import { STORAGE_KEY, DEFAULT_WORKFLOWS, MAX_WORKFLOW_EXPORT_BYTES, validateWorkflow, loadWorkflows, saveWorkflows, exportWorkflows, importWorkflows } from "../src/lib/workflowStore.js";
 
 function fakeStorage(initial = null) {
   let value = initial;
@@ -39,4 +39,24 @@ test("cyclic workflows are rejected", () => {
 test("invalid persisted data falls back to safe defaults", () => {
   const storage = fakeStorage("{not-json");
   assert.deepEqual(loadWorkflows(storage), DEFAULT_WORKFLOWS);
+});
+
+test("workflow exports round-trip through the versioned import validator", () => {
+  const serialized = exportWorkflows(DEFAULT_WORKFLOWS);
+  assert.deepEqual(importWorkflows(serialized), DEFAULT_WORKFLOWS);
+});
+
+test("workflow imports reject unsupported versions and malformed graphs", () => {
+  assert.throws(() => importWorkflows(JSON.stringify({ version: 2, workflows: DEFAULT_WORKFLOWS })), /version 1/);
+  const invalid = structuredClone(DEFAULT_WORKFLOWS[0]);
+  invalid.connections.push({ from: "missing", to: "n1" });
+  assert.throws(() => importWorkflows(JSON.stringify({ version: 1, workflows: [invalid] })), /existing nodes/);
+});
+
+test("workflow import and export enforce the same bounded payload size", () => {
+  const oversized = " ".repeat(MAX_WORKFLOW_EXPORT_BYTES + 1);
+  assert.throws(() => importWorkflows(oversized), /256 KiB/);
+  const huge = structuredClone(DEFAULT_WORKFLOWS);
+  huge[0].nodes[0].content = "x".repeat(MAX_WORKFLOW_EXPORT_BYTES);
+  assert.throws(() => exportWorkflows(huge), /256 KiB/);
 });

@@ -96,6 +96,22 @@ function validateWorkflow(workflow) {
   return errors;
 }
 
+function validateWorkflowCollection(workflows) {
+  if (!Array.isArray(workflows) || workflows.length === 0 || workflows.length > 100) {
+    return ["A workflow store must contain 1–100 workflows."];
+  }
+  const errors = [];
+  const ids = new Set();
+  workflows.forEach((workflow, index) => {
+    if (workflow && typeof workflow.id === 'string') {
+      if (ids.has(workflow.id)) errors.push('Duplicate workflow ID: ' + workflow.id);
+      ids.add(workflow.id);
+    }
+    errors.push(...validateWorkflow(workflow).map((error) => 'Workflow ' + (index + 1) + ': ' + error));
+  });
+  return errors;
+}
+
 function loadWorkflows(storage = globalThis.localStorage) {
   if (!storage) return clone(DEFAULT_WORKFLOWS);
   try {
@@ -105,8 +121,9 @@ function loadWorkflows(storage = globalThis.localStorage) {
     if (parsed?.version !== 1 || !Array.isArray(parsed.workflows) || parsed.workflows.length === 0) {
       return clone(DEFAULT_WORKFLOWS);
     }
-    const valid = parsed.workflows.filter((workflow) => validateWorkflow(workflow).length === 0);
-    return valid.length ? valid : clone(DEFAULT_WORKFLOWS);
+    return validateWorkflowCollection(parsed.workflows).length === 0
+      ? clone(parsed.workflows)
+      : clone(DEFAULT_WORKFLOWS);
   } catch (_) {
     return clone(DEFAULT_WORKFLOWS);
   }
@@ -114,24 +131,14 @@ function loadWorkflows(storage = globalThis.localStorage) {
 
 function saveWorkflows(workflows, storage = globalThis.localStorage) {
   if (!storage) throw new Error("Local storage is unavailable.");
-  if (!Array.isArray(workflows) || workflows.length === 0 || workflows.length > 100) {
-    throw new Error("A workflow store must contain 1–100 workflows.");
-  }
-  for (const workflow of workflows) {
-    const errors = validateWorkflow(workflow);
-    if (errors.length) throw new Error(errors.join(" "));
-  }
+  const errors = validateWorkflowCollection(workflows);
+  if (errors.length) throw new Error(errors.join(" "));
   storage.setItem(STORAGE_KEY, JSON.stringify({ version: 1, workflows }));
 }
 
 function exportWorkflows(workflows) {
-  if (!Array.isArray(workflows) || workflows.length === 0 || workflows.length > 100) {
-    throw new Error("A workflow export must contain 1–100 workflows.");
-  }
-  for (const workflow of workflows) {
-    const errors = validateWorkflow(workflow);
-    if (errors.length) throw new Error(errors.join(" "));
-  }
+  const errors = validateWorkflowCollection(workflows);
+  if (errors.length) throw new Error(errors.join(" "));
   const serialized = JSON.stringify({ version: 1, workflows });
   if (new TextEncoder().encode(serialized).byteLength > MAX_WORKFLOW_EXPORT_BYTES) {
     throw new Error("Workflow export exceeds the 256 KiB size limit.");
@@ -160,9 +167,7 @@ function importWorkflows(serialized) {
       parsed.workflows.length === 0 || parsed.workflows.length > 100) {
     throw new Error("Workflow import must use version 1 and contain 1–100 workflows.");
   }
-  const errors = parsed.workflows.flatMap((workflow, index) =>
-    validateWorkflow(workflow).map((error) => `Workflow ${index + 1}: ${error}`)
-  );
+  const errors = validateWorkflowCollection(parsed.workflows);
   if (errors.length) throw new Error(errors.join(" "));
   return clone(parsed.workflows);
 }
@@ -181,4 +186,4 @@ function createWorkflow() {
   };
 }
 
-export { STORAGE_KEY, DEFAULT_WORKFLOWS, MAX_WORKFLOW_EXPORT_BYTES, validateWorkflow, loadWorkflows, saveWorkflows, exportWorkflows, importWorkflows, createWorkflow };
+export { STORAGE_KEY, DEFAULT_WORKFLOWS, MAX_WORKFLOW_EXPORT_BYTES, validateWorkflow, validateWorkflowCollection, loadWorkflows, saveWorkflows, exportWorkflows, importWorkflows, createWorkflow };

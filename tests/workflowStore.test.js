@@ -60,3 +60,9 @@ test("workflow import and export enforce the same bounded payload size", () => {
   huge[0].nodes[0].content = "x".repeat(MAX_WORKFLOW_EXPORT_BYTES);
   assert.throws(() => exportWorkflows(huge), /256 KiB/);
 });
+
+test("workflow collections reject duplicate workflow identifiers", () => {
+  const duplicate = structuredClone(DEFAULT_WORKFLOWS[0]);
+  assert.throws(() => saveWorkflows([DEFAULT_WORKFLOWS[0], duplicate], fakeStorage()), /Duplicate workflow ID/);
+  assert.throws(() => importWorkflows(JSON.stringify({ version: 1, workflows: [DEFAULT_WORKFLOWS[0], duplicate] })), /Duplicate workflow ID/);
+});

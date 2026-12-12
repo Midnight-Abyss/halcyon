@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { TrendingUp, Users, DollarSign, Clock, Eye, MousePointer, Activity } from 'lucide-react';
+import { TrendingUp, DollarSign, Clock, MousePointer, Activity } from 'lucide-react';
 
 const Analytics: React.FC = () => {
   const [timeRange, setTimeRange] = useState('30d');

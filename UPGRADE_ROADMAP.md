@@ -1,0 +1,35 @@
+# NudgeXR Upgrade Roadmap
+
+## Objective
+Move from a UI prototype to a safe collaboration/workflow product without pretending that local workflow definitions are an execution engine.
+
+## Priority map (each tier ordered easiest → hardest)
+
+### P0 — Workflow integrity
+1. Persist workflow definitions in a versioned local schema. **Done.**
+2. Validate node IDs, edge references and acyclic graphs. **Done.**
+3. Keep automatic execution disabled and make the prototype limitation explicit. **Done.**
+4. Add import/export validation and bounded workflow size.
+
+### P1 — Editor completeness
+1. Add explicit edge creation/deletion and keyboard-accessible node operations.
+2. Add undo/redo and autosave recovery.
+3. Add workflow version history and diff/restore.
+4. Add schema migration tests for older local workflow versions.
+
+### P2 — Collaboration architecture
+1. Add a backend API with authenticated ownership and per-workspace authorization.
+2. Add server-side persistence, audit events and conflict resolution.
+3. Add provider adapters for CRM, calendar and document systems with least-privilege scopes.
+4. Add approval checkpoints and idempotent task execution.
+
+### P3 — XR and automation
+1. Integrate actual WebXR device capability detection and graceful non-XR fallback.
+2. Add multi-user session transport and presence.
+3. Add a sandboxed execution engine with budgets, audit trails and operator stop controls.
+
+## Non-linear implementation workflow
+Keep the editor usable while backend and XR integrations are developed independently. Complete one vertical slice (editor → schema → tests → documentation) before starting another.
+
+## Exit criteria
+Workflow graphs remain valid across edits and upgrades; no external action executes without authenticated scope, approval and audit evidence.

@@ -9,7 +9,7 @@ Move from a UI prototype to a safe collaboration/workflow product without preten
 1. Persist workflow definitions in a versioned local schema. **Done.**
 2. Validate node IDs, edge references and acyclic graphs. **Done.**
 3. Keep automatic execution disabled and make the prototype limitation explicit. **Done.**
-4. Add import/export validation and bounded workflow size. **Implemented: editor exposes version-1 JSON import/export; imports validate all graphs and enforce 256 KiB/100-workflow limits without executing imported definitions.**
+4. Add import/export validation and bounded workflow size. **Implemented: editor exposes version-1 JSON import/export; imports validate all graphs, enforce 256 KiB/100-workflow limits and reject duplicate workflow IDs without executing imported definitions.**
 
 ### P1 — Editor completeness
 1. Add explicit edge creation/deletion and keyboard-accessible node operations.

@@ -140,11 +140,14 @@ function exportWorkflows(workflows) {
 }
 
 function importWorkflows(serialized) {
-  if (typeof serialized !== "string" || !serialized.trim()) {
+  if (typeof serialized !== "string") {
     throw new Error("Workflow import must be a non-empty JSON string.");
   }
   if (new TextEncoder().encode(serialized).byteLength > MAX_WORKFLOW_EXPORT_BYTES) {
     throw new Error("Workflow import exceeds the 256 KiB size limit.");
+  }
+  if (!serialized.trim()) {
+    throw new Error("Workflow import must be a non-empty JSON string.");
   }
 
   let parsed;

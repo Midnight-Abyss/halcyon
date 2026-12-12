@@ -1,20 +1,23 @@
 import React, { useState, useEffect } from 'react';
-import { Bot, Send, Lightbulb, TrendingUp, AlertTriangle, Clock } from 'lucide-react';
+import { Bot, Send, TrendingUp, AlertTriangle, Clock } from 'lucide-react';
+import type { Deal } from '../types/deal';
+
+interface Suggestion { type: string; icon: React.ComponentType<{ className?: string }>; title: string; description: string; confidence: number; }
 
 interface AIAssistantProps {
-  currentDeal: any;
+  currentDeal: Deal | null;
 }
 
 const AIAssistant: React.FC<AIAssistantProps> = ({ currentDeal }) => {
   const [isExpanded, setIsExpanded] = useState(false);
   const [message, setMessage] = useState('');
-  const [suggestions, setSuggestions] = useState([]);
-  const [realTimeAnalysis, setRealTimeAnalysis] = useState({
+  const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
+  const realTimeAnalysis = {
     sentiment: 'positive',
     engagementLevel: 78,
     closingProbability: 65,
     recommendedAction: 'present_premium_option'
-  });
+  };
 
   const chatHistory = [
     {

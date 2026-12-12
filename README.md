@@ -23,3 +23,12 @@ npm run dev
 - VR/Meeting room interface
 - Voice controls
 - Workflow editor
+
+
+## Workflow editor status
+
+Workflow definitions are validated and stored in browser-local storage using a versioned schema. The editor supports creating and deleting workflows, dragging nodes onto the canvas, editing node labels/descriptions, and checking graph integrity (unique node IDs, valid connections and cycle detection).
+
+This is a local prototype, not a workflow execution engine. Automatic execution is disabled; no external messages, contracts, payments or CRM actions are triggered. Do not store credentials or sensitive customer data in browser-local workflow definitions.
+
+Run `npm test`, `npm run lint` and `npm run build` before release.

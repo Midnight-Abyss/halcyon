@@ -5,6 +5,7 @@ import {
   exportWorkflows,
   importWorkflows,
   loadWorkflows,
+  MAX_WORKFLOW_EXPORT_BYTES,
   saveWorkflows,
   validateWorkflow,
 } from '../lib/workflowStore';
@@ -107,6 +108,12 @@ const WorkflowEditor: React.FC = () => {
   const handleImport = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
+    if (file.size > MAX_WORKFLOW_EXPORT_BYTES) {
+      setNotice('Workflow import exceeds the 256 KiB size limit.');
+      setNoticeIsError(true);
+      event.target.value = '';
+      return;
+    }
     try {
       const imported = importWorkflows(await file.text());
       commit(imported);

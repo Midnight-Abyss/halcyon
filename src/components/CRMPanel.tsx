@@ -1,16 +1,17 @@
 import React, { useState } from 'react';
 import { Search, Plus, Filter, Star, Phone, Mail, Calendar, DollarSign } from 'lucide-react';
+import type { Deal } from '../types/deal';
 
 interface CRMPanelProps {
-  currentDeal: any;
-  setCurrentDeal: (deal: any) => void;
+  currentDeal: Deal | null;
+  setCurrentDeal: (deal: Deal) => void;
 }
 
 const CRMPanel: React.FC<CRMPanelProps> = ({ currentDeal, setCurrentDeal }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterStage, setFilterStage] = useState('all');
 
-  const [leads] = useState([
+  const [leads] = useState<Deal[]>([
     {
       id: 1,
       clientName: 'Sarah Johnson',
@@ -53,7 +54,7 @@ const CRMPanel: React.FC<CRMPanelProps> = ({ currentDeal, setCurrentDeal }) => {
   ]);
 
   const stages = ['all', 'lead', 'qualified', 'proposal', 'negotiation', 'closing', 'won', 'lost'];
-  const priorities = { high: 'red', medium: 'yellow', low: 'green' };
+  const priorities: Record<Deal['priority'], string> = { high: 'red', medium: 'yellow', low: 'green' };
 
   const filteredLeads = leads.filter(lead => {
     const matchesSearch = lead.clientName.toLowerCase().includes(searchTerm.toLowerCase()) ||

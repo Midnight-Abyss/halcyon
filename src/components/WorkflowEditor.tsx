@@ -198,7 +198,21 @@ const WorkflowEditor: React.FC = () => {
                   aria-label="Workflow name"
                   value={selectedWorkflow.name}
                   maxLength={100}
-                  onChange={(event) => updateSelected({ name: event.target.value })}
+                  onChange={(event) => setWorkflows((current) => current.map((workflow) =>
+                    workflow.id === selectedWorkflow.id
+                      ? { ...workflow, name: event.target.value, lastModified: new Date().toISOString() }
+                      : workflow
+                  ))}
+                  onBlur={() => {
+                    try {
+                      saveWorkflows(workflows);
+                      setNotice('Saved locally.');
+                      setNoticeIsError(false);
+                    } catch (error) {
+                      setNotice(error instanceof Error ? error.message : 'Unable to save workflow.');
+                      setNoticeIsError(true);
+                    }
+                  }}
                   className="w-full max-w-lg bg-transparent text-xl font-bold text-white border-b border-white/20 focus:border-blue-400 outline-none pb-1"
                 />
                 <p className="text-xs text-gray-400 mt-2">Draft · local definition · execution engine not connected</p>

@@ -66,8 +66,8 @@ function validateWorkflow(workflow) {
       errors.push("Every node requires a title of at most 100 characters.");
     }
     if (node?.content !== undefined &&
-        (typeof node.content !== "string" || node.content.length > 10000)) {
-      errors.push("Node content must be text of at most 10,000 characters.");
+        (typeof node.content !== "string" || node.content.length > 262144)) {
+      errors.push("Node content must be text of at most 256 KiB.");
     }
   }
 

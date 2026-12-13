@@ -49,3 +49,14 @@ export function diffVersions(before: WorkflowVersionSnapshot, after: WorkflowVer
 export function restoreVersion(history: WorkflowVersionSnapshot[], snapshotId: string): Workflow[];
 export function loadVersionHistory(storage?: Storage, fallback?: Workflow[]): WorkflowVersionSnapshot[];
 export function saveVersionHistory(history: WorkflowVersionSnapshot[], storage?: Storage): void;
+
+export type WorkflowDetailChange =
+  | { workflowId: string; kind: "workflow-added"; after: Workflow }
+  | { workflowId: string; kind: "workflow-removed"; before: Workflow }
+  | { workflowId: string; kind: "workflow-field"; field: string; before: unknown; after: unknown }
+  | { workflowId: string; kind: "node-added"; nodeId: string; after: Workflow["nodes"][number] }
+  | { workflowId: string; kind: "node-removed"; nodeId: string; before: Workflow["nodes"][number] }
+  | { workflowId: string; kind: "node-field"; nodeId: string; field: string; before: unknown; after: unknown }
+  | { workflowId: string; kind: "connection-added"; after: Workflow["connections"][number] }
+  | { workflowId: string; kind: "connection-removed"; before: Workflow["connections"][number] };
+export function diffWorkflowDetails(before: Workflow[], after: Workflow[]): WorkflowDetailChange[];

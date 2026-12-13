@@ -102,3 +102,8 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 
 - Integrated the granular diff primitive into the version-history panel. Selecting an earlier snapshot now shows workflow-level change counts and, for the selected workflow, node additions/removals, individual node field changes, and connection additions/removals with before/after values.
 - Comparison remains read-only; restoring still creates a new validated local revision. The browser-local history is not a tamper-evident audit log or remote backup.
+
+
+## Cloud experimentation plan — 2026-12-14
+
+A project-specific alternatives matrix and prioritized, non-linear implementation path is maintained in [docs/EXPERIMENTAL_ALTERNATIVES.md](docs/EXPERIMENTAL_ALTERNATIVES.md). The plan separates low-risk local contract work, opt-in cloud prototypes, and production-only validation. No paid AWS resources or external provider accounts were provisioned as part of this planning commit. Local/offline behavior remains the baseline; provider migrations require parity tests and explicit operational approval.

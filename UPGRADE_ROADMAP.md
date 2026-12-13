@@ -12,7 +12,7 @@ Move from a UI prototype to a safe collaboration/workflow product without preten
 4. Add import/export validation and bounded workflow size. **Implemented: editor exposes version-1 JSON import/export; imports validate all graphs, enforce 256 KiB/100-workflow limits and reject duplicate workflow IDs without executing imported definitions.**
 
 ### P1 — Editor completeness
-1. Add explicit edge creation/deletion and keyboard-accessible node operations.
+1. Add explicit edge creation/deletion. **Implemented:** source/destination controls add validated edges; existing edges can be removed, with tests for duplicate, dangling, self and cyclic connections. Keyboard-accessible node operations remain open.
 2. Add undo/redo and autosave recovery.
 3. Add workflow version history and diff/restore.
 4. Add schema migration tests for older local workflow versions.

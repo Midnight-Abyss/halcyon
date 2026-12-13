@@ -45,3 +45,8 @@ See [UPGRADE_ROADMAP.md](UPGRADE_ROADMAP.md) for prioritized gaps, implementatio
 ## Workflow history and comparison
 
 Workflow history supports version snapshots and deterministic granular diffs for workflow metadata, node additions/removals/field changes, and connection additions/removals. The diff utility validates both snapshots and does not mutate them. It is a comparison primitive; granular UI rendering and selective restore are not yet exposed.
+
+
+## Granular version comparison
+
+The version-history panel compares a retained snapshot with the latest revision and displays node-level field changes and connection additions/removals for the selected workflow. Comparison is read-only; restore creates a new validated local revision. History remains local to the browser and workflows are not executed.

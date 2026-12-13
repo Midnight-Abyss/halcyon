@@ -7,8 +7,8 @@ test("workflow nodes enforce bounded identifiers, titles and content", () => {
   workflow.nodes[0].title = "x".repeat(101);
   assert.ok(validateWorkflow(workflow).some((error) => error.includes("title of at most 100")));
   workflow.nodes[0].title = "valid title";
-  workflow.nodes[0].content = "x".repeat(10001);
-  assert.ok(validateWorkflow(workflow).some((error) => error.includes("content")));
+  workflow.nodes[0].content = "x".repeat(262145);
+  assert.ok(validateWorkflow(workflow).some((error) => error.includes("256 KiB")));
 });
 
 test("workflow node coordinates are bounded", () => {

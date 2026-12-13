@@ -24,3 +24,5 @@ export function validateWorkflow(workflow: Workflow): string[];
 export function loadWorkflows(storage?: Storage): Workflow[];
 export function saveWorkflows(workflows: Workflow[], storage?: Storage): void;
 export function createWorkflow(): Workflow;
+
+export declare function removeNode(workflow: Workflow, nodeId: string): Workflow;

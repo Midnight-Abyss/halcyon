@@ -75,3 +75,11 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 - Added local-storage load/save helpers with malformed-history fallback and explicit storage-unavailable errors.
 - Added regression tests for retention, immutability, diff classification, restore validation and storage round trips.
 - Version history remains browser-local; it is not a remote backup, tamper-evident audit log, or workflow execution feature.
+
+
+## Implementation update — 2026-12-13 (workflow version history UI)
+
+- Integrated the bounded local version-history store into the workflow editor.
+- Successful editor commits, undo and redo now append immutable validated snapshots when content changes; identical content is deduplicated and retention remains capped at 20.
+- Added a version-history panel with timestamps, workflow counts and explicit restore actions. Restores pass through workflow validation and are recorded as a new revision rather than rewriting history.
+- Version history remains browser-local and is not a cloud backup or cross-device synchronization mechanism. No workflow execution is triggered by restore.

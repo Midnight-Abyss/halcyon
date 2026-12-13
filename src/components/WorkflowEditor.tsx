@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Play, Plus, Settings, Trash2, Zap, MessageSquare, Clock, CheckCircle, GitBranch } from 'lucide-react';
 import {
   connectNodes,
+  removeNode,
   createWorkflow,
   exportWorkflows,
   importWorkflows,
@@ -177,10 +178,13 @@ const WorkflowEditor: React.FC = () => {
 
   const deleteNode = (nodeId: string) => {
     if (!selectedWorkflow) return;
-    updateSelected({
-      nodes: selectedWorkflow.nodes.filter((node) => node.id !== nodeId),
-      connections: selectedWorkflow.connections.filter((edge) => edge.from !== nodeId && edge.to !== nodeId),
-    });
+    try {
+      const next = removeNode(selectedWorkflow, nodeId);
+      updateSelected({ nodes: next.nodes, connections: next.connections });
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : 'Unable to remove node.');
+      setNoticeIsError(true);
+    }
   };
 
   if (!selectedWorkflow) return <div className="p-8 text-white">No workflow is available.</div>;

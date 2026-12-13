@@ -186,4 +186,17 @@ function createWorkflow() {
   };
 }
 
-export { STORAGE_KEY, DEFAULT_WORKFLOWS, MAX_WORKFLOW_EXPORT_BYTES, validateWorkflow, validateWorkflowCollection, loadWorkflows, saveWorkflows, exportWorkflows, importWorkflows, createWorkflow };
+function connectNodes(workflow, from, to) {
+  if (!workflow || !Array.isArray(workflow.connections)) {
+    throw new Error("A valid workflow with a connections array is required.");
+  }
+  const next = {
+    ...workflow,
+    connections: [...workflow.connections, { from, to }]
+  };
+  const errors = validateWorkflow(next);
+  if (errors.length) throw new Error(errors.join(" "));
+  return next;
+}
+
+export { STORAGE_KEY, DEFAULT_WORKFLOWS, MAX_WORKFLOW_EXPORT_BYTES, validateWorkflow, validateWorkflowCollection, loadWorkflows, saveWorkflows, exportWorkflows, importWorkflows, createWorkflow, connectNodes };

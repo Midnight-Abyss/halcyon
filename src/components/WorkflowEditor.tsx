@@ -16,6 +16,7 @@ import {
   validateWorkflow,
   loadVersionHistory,
   diffVersions,
+  diffWorkflowDetails,
   recordVersion,
   restoreVersion,
   saveVersionHistory,
@@ -66,6 +67,10 @@ const WorkflowEditor: React.FC = () => {
   const comparisonVersion = versionHistory.find((snapshot) => snapshot.id === compareVersionId);
   const versionChanges = comparisonVersion && latestVersion
     ? diffVersions(comparisonVersion, latestVersion)
+    : [];
+  const detailedVersionChanges = comparisonVersion && latestVersion
+    ? diffWorkflowDetails(comparisonVersion.workflows, latestVersion.workflows)
+        .filter((change) => change.workflowId === selectedWorkflowId)
     : [];
 
   const commit = (next: Workflow[], previous: Workflow[] = workflows) => {
@@ -376,6 +381,26 @@ const WorkflowEditor: React.FC = () => {
                   <div className="text-xs font-semibold text-white mb-2">
                     {versionChanges.length} workflow-level change{versionChanges.length === 1 ? '' : 's'}
                   </div>
+                  <div className="mt-3 border-t border-white/10 pt-3">
+                    <div className="text-xs font-semibold text-white mb-2">
+                      Selected workflow details · {detailedVersionChanges.length} change{detailedVersionChanges.length === 1 ? '' : 's'}
+                    </div>
+                    {detailedVersionChanges.length === 0 ? (
+                      <p className="text-xs text-gray-400">No node, field, or connection differences in the selected workflow.</p>
+                    ) : (
+                      <ul className="space-y-2">
+                        {detailedVersionChanges.map((change, index) => (
+                          <li key={`${change.workflowId}:${change.kind}:${'nodeId' in change ? change.nodeId : ''}:${'field' in change ? change.field : ''}:${index}`} className="rounded bg-black/20 p-2 text-xs text-gray-300">
+                            <span className="font-semibold text-white">{change.kind}</span>
+                            {'nodeId' in change ? ` · node ${change.nodeId}` : ''}
+                            {'field' in change ? ` · ${change.field}` : ''}
+                            {'before' in change ? <span className="block mt-1 break-words text-gray-400">Before: {JSON.stringify(change.before)}</span> : null}
+                            {'after' in change ? <span className="block break-words text-gray-400">After: {JSON.stringify(change.after)}</span> : null}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
                   {versionChanges.length === 0 ? (
                     <p className="text-xs text-gray-400">No workflow-level differences.</p>
                   ) : (
@@ -385,7 +410,7 @@ const WorkflowEditor: React.FC = () => {
                           <span className="font-semibold text-white">{change.change}</span>
                           {' · '}{change.workflowName}
                           {change.change === 'modified' && (
-                            <span className="block mt-1 text-gray-500">Workflow definition changed; this comparison does not yet identify individual node or connection fields.</span>
+                            <span className="block mt-1 text-gray-500">See the selected workflow details below for node fields and connection changes.</span>
                           )}
                         </li>
                       ))}

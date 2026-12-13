@@ -15,6 +15,7 @@ import {
   saveWorkflows,
   validateWorkflow,
   loadVersionHistory,
+  diffVersions,
   recordVersion,
   restoreVersion,
   saveVersionHistory,
@@ -49,6 +50,7 @@ const WorkflowEditor: React.FC = () => {
   const [workflows, setWorkflows] = useState<Workflow[]>(() => loadWorkflows());
   const [history, setHistory] = useState(() => createHistoryState(loadWorkflows()));
   const [versionHistory, setVersionHistory] = useState(() => loadVersionHistory(globalThis.localStorage, loadWorkflows()));
+  const [compareVersionId, setCompareVersionId] = useState('');
   const [selectedWorkflowId, setSelectedWorkflowId] = useState(() => loadWorkflows()[0]?.id ?? '');
   const [notice, setNotice] = useState('Workflow definitions are stored locally on this device.');
   const [noticeIsError, setNoticeIsError] = useState(false);
@@ -59,6 +61,12 @@ const WorkflowEditor: React.FC = () => {
     () => workflows.find((workflow) => workflow.id === selectedWorkflowId) ?? workflows[0],
     [workflows, selectedWorkflowId]
   );
+
+  const latestVersion = versionHistory[versionHistory.length - 1];
+  const comparisonVersion = versionHistory.find((snapshot) => snapshot.id === compareVersionId);
+  const versionChanges = comparisonVersion && latestVersion
+    ? diffVersions(comparisonVersion, latestVersion)
+    : [];
 
   const commit = (next: Workflow[], previous: Workflow[] = workflows) => {
     try {
@@ -348,6 +356,43 @@ const WorkflowEditor: React.FC = () => {
                 <span className="text-xs text-gray-400">{versionHistory.length}/20</span>
               </div>
               <p className="text-xs text-gray-400 mb-3">Local snapshots only. Restoring creates a new revision; it does not execute workflows.</p>
+              <label className="block text-xs text-gray-300 mb-2" htmlFor="version-compare">Compare an earlier snapshot with the latest</label>
+              <select
+                id="version-compare"
+                value={compareVersionId}
+                onChange={(event) => setCompareVersionId(event.target.value)}
+                className="w-full rounded-lg border border-white/10 bg-slate-800 p-2 text-xs text-white"
+                disabled={versionHistory.length < 2}
+              >
+                <option value="">Choose an earlier version</option>
+                {versionHistory.slice(0, -1).map((snapshot) => (
+                  <option key={snapshot.id} value={snapshot.id}>
+                    {snapshot.label} · {new Date(snapshot.createdAt).toLocaleString()}
+                  </option>
+                ))}
+              </select>
+              {compareVersionId && (
+                <div className="mt-3 rounded-lg border border-white/10 bg-slate-950/40 p-3" aria-live="polite">
+                  <div className="text-xs font-semibold text-white mb-2">
+                    {versionChanges.length} workflow-level change{versionChanges.length === 1 ? '' : 's'}
+                  </div>
+                  {versionChanges.length === 0 ? (
+                    <p className="text-xs text-gray-400">No workflow-level differences.</p>
+                  ) : (
+                    <ul className="space-y-2">
+                      {versionChanges.map((change) => (
+                        <li key={change.workflowId} className="text-xs text-gray-300">
+                          <span className="font-semibold text-white">{change.change}</span>
+                          {' · '}{change.workflowName}
+                          {change.change === 'modified' && (
+                            <span className="block mt-1 text-gray-500">Workflow definition changed; this comparison does not yet identify individual node or connection fields.</span>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
               <ol className="space-y-2">
                 {[...versionHistory].reverse().map((snapshot) => (
                   <li key={snapshot.id} className="rounded-lg bg-white/5 p-3">

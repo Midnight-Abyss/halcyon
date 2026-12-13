@@ -91,3 +91,8 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 - The editor displays workflow-level additions, removals and modifications using the existing validated `diffVersions` helper.
 - Empty comparisons are explicit; the selector is disabled until at least two snapshots exist.
 - The current diff granularity is workflow-level. Individual node-property and connection-level diff visualization remains open. Version history is still local-only.
+
+## Implementation update — 2026-12-14 (granular workflow diffs)
+
+- Added validated, deterministic workflow-level diffs for additions/removals, workflow metadata, individual node fields, and connection additions/removals.
+- The helper rejects invalid snapshots, clones returned values, and does not mutate either input. UI presentation and selective restore remain separate follow-up work.

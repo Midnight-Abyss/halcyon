@@ -217,5 +217,8 @@ test("version history storage rejects malformed snapshots and round-trips valid 
   saveVersionHistory(versions, storage);
   assert.deepEqual(loadVersionHistory(storage), versions);
   storage.setItem(VERSION_HISTORY_KEY, JSON.stringify([{ id: "bad", workflows: [] }]));
-  assert.deepEqual(loadVersionHistory(storage), createVersionHistory(DEFAULT_WORKFLOWS).map((v) => ({ ...v, id: versions[0].id, createdAt: versions[0].createdAt })));
+  const fallback = loadVersionHistory(storage);
+  assert.equal(fallback.length, 1);
+  assert.deepEqual(fallback[0].workflows, DEFAULT_WORKFLOWS);
+  assert.notEqual(fallback[0].id, "bad");
 });

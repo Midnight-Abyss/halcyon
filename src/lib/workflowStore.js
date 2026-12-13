@@ -199,4 +199,21 @@ function connectNodes(workflow, from, to) {
   return next;
 }
 
-export { STORAGE_KEY, DEFAULT_WORKFLOWS, MAX_WORKFLOW_EXPORT_BYTES, validateWorkflow, validateWorkflowCollection, loadWorkflows, saveWorkflows, exportWorkflows, importWorkflows, createWorkflow, connectNodes };
+function removeNode(workflow, nodeId) {
+  if (!workflow || !Array.isArray(workflow.nodes) || !Array.isArray(workflow.connections)) {
+    throw new Error("A valid workflow is required.");
+  }
+  if (!workflow.nodes.some((node) => node.id === nodeId)) {
+    throw new Error("Node does not exist.");
+  }
+  const next = {
+    ...workflow,
+    nodes: workflow.nodes.filter((node) => node.id !== nodeId),
+    connections: workflow.connections.filter((edge) => edge.from !== nodeId && edge.to !== nodeId)
+  };
+  const errors = validateWorkflow(next);
+  if (errors.length) throw new Error(errors.join(" "));
+  return next;
+}
+
+export { STORAGE_KEY, DEFAULT_WORKFLOWS, MAX_WORKFLOW_EXPORT_BYTES, validateWorkflow, validateWorkflowCollection, loadWorkflows, saveWorkflows, exportWorkflows, importWorkflows, createWorkflow, connectNodes, removeNode };

@@ -4,6 +4,10 @@ import {
   connectNodes,
   removeNode,
   createWorkflow,
+  createHistoryState,
+  recordHistory,
+  undoHistory,
+  redoHistory,
   exportWorkflows,
   importWorkflows,
   loadWorkflows,
@@ -39,6 +43,7 @@ const NODE_ICONS: Record<WorkflowNodeType, React.ComponentType<{ className?: str
 
 const WorkflowEditor: React.FC = () => {
   const [workflows, setWorkflows] = useState<Workflow[]>(() => loadWorkflows());
+  const [history, setHistory] = useState(() => createHistoryState(loadWorkflows()));
   const [selectedWorkflowId, setSelectedWorkflowId] = useState(() => loadWorkflows()[0]?.id ?? '');
   const [notice, setNotice] = useState('Workflow definitions are stored locally on this device.');
   const [noticeIsError, setNoticeIsError] = useState(false);
@@ -53,11 +58,28 @@ const WorkflowEditor: React.FC = () => {
   const commit = (next: Workflow[]) => {
     try {
       saveWorkflows(next);
+      setHistory((current) => recordHistory({ ...current, present: workflows }, next));
       setWorkflows(next);
       setNotice('Saved locally.');
       setNoticeIsError(false);
     } catch (error) {
       setNotice(error instanceof Error ? error.message : 'Unable to save workflow.');
+      setNoticeIsError(true);
+    }
+  };
+
+  const applyHistory = (direction: 'undo' | 'redo') => {
+    try {
+      const current = { ...history, present: workflows };
+      const next = direction === 'undo' ? undoHistory(current) : redoHistory(current);
+      if (next === current) return;
+      saveWorkflows(next.present);
+      setHistory(next);
+      setWorkflows(next.present);
+      setNotice(direction === 'undo' ? 'Last workflow change undone.' : 'Workflow change restored.');
+      setNoticeIsError(false);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : 'Unable to change workflow history.');
       setNoticeIsError(true);
     }
   };
@@ -228,6 +250,8 @@ const WorkflowEditor: React.FC = () => {
             <p className="text-gray-300">Design and validate local workflow definitions</p>
           </div>
           <div className="flex flex-wrap gap-3">
+            <button type="button" onClick={() => applyHistory('undo')} disabled={!history.past.length} className="px-4 py-3 bg-slate-600 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-lg" aria-label="Undo last workflow change">Undo</button>
+            <button type="button" onClick={() => applyHistory('redo')} disabled={!history.future.length} className="px-4 py-3 bg-slate-600 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-lg" aria-label="Redo workflow change">Redo</button>
             <button onClick={handleExport} className="px-5 py-3 bg-slate-600 hover:bg-slate-700 text-white rounded-lg">Export JSON</button>
             <label className="px-5 py-3 bg-slate-600 hover:bg-slate-700 text-white rounded-lg cursor-pointer">
               Import JSON
@@ -309,7 +333,7 @@ const WorkflowEditor: React.FC = () => {
                   ))}
                   onBlur={() => {
                     try {
-                      saveWorkflows(workflows);
+                      commit(workflows);
                       setNotice('Saved locally.');
                       setNoticeIsError(false);
                     } catch (error) {

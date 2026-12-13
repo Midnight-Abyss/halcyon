@@ -181,6 +181,45 @@ function importWorkflows(serialized) {
   return clone(parsed.workflows);
 }
 
+const MAX_HISTORY_ENTRIES = 50;
+
+function createHistoryState(workflows) {
+  const errors = validateWorkflowCollection(workflows);
+  if (errors.length) throw new Error(errors.join(" "));
+  return { past: [], present: clone(workflows), future: [] };
+}
+
+function recordHistory(history, nextWorkflows) {
+  const errors = validateWorkflowCollection(nextWorkflows);
+  if (errors.length) throw new Error(errors.join(" "));
+  if (JSON.stringify(history.present) === JSON.stringify(nextWorkflows)) return history;
+  return {
+    past: [...history.past, clone(history.present)].slice(-MAX_HISTORY_ENTRIES),
+    present: clone(nextWorkflows),
+    future: [],
+  };
+}
+
+function undoHistory(history) {
+  if (!history.past.length) return history;
+  const previous = history.past[history.past.length - 1];
+  return {
+    past: history.past.slice(0, -1),
+    present: clone(previous),
+    future: [clone(history.present), ...history.future].slice(0, MAX_HISTORY_ENTRIES),
+  };
+}
+
+function redoHistory(history) {
+  if (!history.future.length) return history;
+  const next = history.future[0];
+  return {
+    past: [...history.past, clone(history.present)].slice(-MAX_HISTORY_ENTRIES),
+    present: clone(next),
+    future: history.future.slice(1),
+  };
+}
+
 function createWorkflow() {
   const id = globalThis.crypto?.randomUUID?.() || `workflow-${Date.now()}-${Math.random().toString(16).slice(2)}`;
   return {
@@ -225,4 +264,4 @@ function removeNode(workflow, nodeId) {
   return next;
 }
 
-export { STORAGE_KEY, DEFAULT_WORKFLOWS, MAX_WORKFLOW_EXPORT_BYTES, validateWorkflow, validateWorkflowCollection, loadWorkflows, saveWorkflows, exportWorkflows, importWorkflows, createWorkflow, connectNodes, removeNode };
+export { STORAGE_KEY, DEFAULT_WORKFLOWS, MAX_WORKFLOW_EXPORT_BYTES, MAX_HISTORY_ENTRIES, validateWorkflow, validateWorkflowCollection, loadWorkflows, saveWorkflows, exportWorkflows, importWorkflows, createWorkflow, connectNodes, removeNode, createHistoryState, recordHistory, undoHistory, redoHistory };

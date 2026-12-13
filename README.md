@@ -1,4 +1,7 @@
-# NudgeXR
+# Halcyon
+
+An XR collaboration prototype with CRM, contract, meeting, and workflow interfaces.
+
 
 AI-powered XR collaboration platform with CRM, contract generation, meeting room, and workflow automation.
 

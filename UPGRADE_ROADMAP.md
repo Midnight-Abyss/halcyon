@@ -33,3 +33,11 @@ Keep the editor usable while backend and XR integrations are developed independe
 
 ## Exit criteria
 Workflow graphs remain valid across edits and upgrades; no external action executes without authenticated scope, approval and audit evidence.
+
+
+## Implementation update — 2026-12-13
+
+### Workflow node lifecycle
+- Added a validated node-removal helper that removes incident edges, preserves immutable input state, and rejects unknown node identifiers. The editor now uses the shared helper.
+
+This slice is committed to `main`. CI and regression-test status are tracked in the implementation batch report; unresolved higher-priority roadmap items remain open.

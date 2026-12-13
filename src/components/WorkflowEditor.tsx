@@ -151,6 +151,38 @@ const WorkflowEditor: React.FC = () => {
     }
   };
 
+  const addNodeAt = (type: WorkflowNodeType, x: number, y: number) => {
+    if (!selectedWorkflow) return;
+    const node: WorkflowNode = {
+      id: globalThis.crypto?.randomUUID?.() ?? `node-${Date.now()}-${selectedWorkflow.nodes.length}`,
+      type,
+      x,
+      y,
+      title: `New ${type}`,
+      content: 'Configure this node before activating the workflow.',
+    };
+    updateSelected({ nodes: [...selectedWorkflow.nodes, node] });
+  };
+
+  const handleAddNode = (type: WorkflowNodeType) => {
+    if (!selectedWorkflow) return;
+    const slots = Array.from({ length: 9 }, (_, index) => ({
+      x: 40 + (index % 3) * 280,
+      y: 30 + Math.floor(index / 3) * 135,
+    }));
+    const position = slots.find(({ x, y }) =>
+      selectedWorkflow.nodes.every((node) =>
+        Math.abs(node.x - x) >= 240 || Math.abs(node.y - y) >= 105
+      )
+    );
+    if (!position) {
+      setNotice('The canvas has no free keyboard-add position. Move or delete a node first.');
+      setNoticeIsError(true);
+      return;
+    }
+    addNodeAt(type, position.x, position.y);
+  };
+
   const handleDrop = (event: React.DragEvent<HTMLDivElement>) => {
     event.preventDefault();
     if (!selectedWorkflow) return;
@@ -158,15 +190,11 @@ const WorkflowEditor: React.FC = () => {
     if (!NODE_TYPES.some((node) => node.type === type)) return;
 
     const bounds = event.currentTarget.getBoundingClientRect();
-    const node: WorkflowNode = {
-      id: globalThis.crypto?.randomUUID?.() ?? `node-${Date.now()}`,
+    addNodeAt(
       type,
-      x: Math.max(20, Math.min(640, event.clientX - bounds.left - 80)),
-      y: Math.max(20, Math.min(330, event.clientY - bounds.top - 50)),
-      title: `New ${type}`,
-      content: 'Configure this node before activating the workflow.',
-    };
-    updateSelected({ nodes: [...selectedWorkflow.nodes, node] });
+      Math.max(20, Math.min(640, event.clientX - bounds.left - 80)),
+      Math.max(20, Math.min(330, event.clientY - bounds.top - 50))
+    );
   };
 
   const updateNode = (nodeId: string, patch: Partial<WorkflowNode>) => {
@@ -251,6 +279,14 @@ const WorkflowEditor: React.FC = () => {
                         <Icon className="w-4 h-4 text-white" />
                       </span>
                       <span className="text-white text-sm">{nodeType.label}</span>
+                      <button
+                        type="button"
+                        onClick={() => handleAddNode(nodeType.type)}
+                        className="ml-auto rounded bg-blue-600 px-2 py-1 text-xs text-white hover:bg-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-300"
+                        aria-label={`Add ${nodeType.label} node`}
+                      >
+                        Add
+                      </button>
                     </div>
                   );
                 })}

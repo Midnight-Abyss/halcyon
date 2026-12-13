@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { STORAGE_KEY, RECOVERY_KEY, VERSION_HISTORY_KEY, DEFAULT_WORKFLOWS, MAX_WORKFLOW_EXPORT_BYTES, MAX_HISTORY_ENTRIES, MAX_VERSION_SNAPSHOTS, validateWorkflow, loadWorkflows, saveWorkflows, exportWorkflows, importWorkflows, connectNodes, removeNode, createHistoryState, recordHistory, undoHistory, redoHistory, createVersionSnapshot, createVersionHistory, recordVersion, diffVersions, restoreVersion, loadVersionHistory, saveVersionHistory } from "../src/lib/workflowStore.js";
+import { STORAGE_KEY, RECOVERY_KEY, VERSION_HISTORY_KEY, DEFAULT_WORKFLOWS, MAX_WORKFLOW_EXPORT_BYTES, MAX_HISTORY_ENTRIES, MAX_VERSION_SNAPSHOTS, validateWorkflow, loadWorkflows, saveWorkflows, exportWorkflows, importWorkflows, connectNodes, removeNode, createHistoryState, recordHistory, undoHistory, redoHistory, createVersionSnapshot, createVersionHistory, recordVersion, diffVersions, diffWorkflowDetails, restoreVersion, loadVersionHistory, saveVersionHistory } from "../src/lib/workflowStore.js";
 
 function fakeStorage(initial = null) {
   const values = new Map();
@@ -221,4 +221,30 @@ test("version history storage rejects malformed snapshots and round-trips valid 
   assert.equal(fallback.length, 1);
   assert.deepEqual(fallback[0].workflows, DEFAULT_WORKFLOWS);
   assert.notEqual(fallback[0].id, "bad");
+});
+
+
+test("granular workflow diff identifies node field and connection changes", () => {
+  const before = structuredClone(DEFAULT_WORKFLOWS);
+  const after = structuredClone(DEFAULT_WORKFLOWS);
+  after[0].nodes[0].title = "Updated trigger";
+  after[0].nodes[1].x = 360;
+  after[0].connections = after[0].connections.filter((edge) => edge.to !== "n3");
+  after[0].connections.push({ from: "n1", to: "n4" });
+  const changes = diffWorkflowDetails(before, after);
+  assert.ok(changes.some((item) => item.kind === "node-field" &&
+    item.nodeId === "n1" && item.field === "title"));
+  assert.ok(changes.some((item) => item.kind === "node-field" &&
+    item.nodeId === "n2" && item.field === "x"));
+  assert.ok(changes.some((item) => item.kind === "connection-removed" &&
+    item.before.from === "n2" && item.before.to === "n3"));
+  assert.ok(changes.some((item) => item.kind === "connection-added" &&
+    item.after.from === "n1" && item.after.to === "n4"));
+  assert.deepEqual(before, DEFAULT_WORKFLOWS);
+});
+
+test("granular workflow diff rejects invalid workflow snapshots", () => {
+  const invalid = structuredClone(DEFAULT_WORKFLOWS);
+  invalid[0].connections.push({ from: "missing", to: "n1" });
+  assert.throws(() => diffWorkflowDetails(DEFAULT_WORKFLOWS, invalid), /existing nodes/);
 });

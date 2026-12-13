@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { STORAGE_KEY, DEFAULT_WORKFLOWS, MAX_WORKFLOW_EXPORT_BYTES, validateWorkflow, loadWorkflows, saveWorkflows, exportWorkflows, importWorkflows, connectNodes, removeNode } from "../src/lib/workflowStore.js";
+import { STORAGE_KEY, DEFAULT_WORKFLOWS, MAX_WORKFLOW_EXPORT_BYTES, MAX_HISTORY_ENTRIES, validateWorkflow, loadWorkflows, saveWorkflows, exportWorkflows, importWorkflows, connectNodes, removeNode, createHistoryState, recordHistory, undoHistory, redoHistory } from "../src/lib/workflowStore.js";
 
 function fakeStorage(initial = null) {
   let value = initial;
@@ -96,4 +96,50 @@ test("removeNode deletes the node and all incident edges without mutating the so
 test("removeNode rejects unknown node identifiers", () => {
   const workflow = structuredClone(DEFAULT_WORKFLOWS[0]);
   assert.throws(() => removeNode(workflow, "missing"), /does not exist/);
+});
+
+test("workflow history supports undo and redo without mutating snapshots", () => {
+  const initial = createHistoryState(DEFAULT_WORKFLOWS);
+  const changed = structuredClone(DEFAULT_WORKFLOWS);
+  changed[0].name = "Renamed workflow";
+  const recorded = recordHistory(initial, changed);
+
+  assert.equal(recorded.past.length, 1);
+  assert.equal(recorded.present[0].name, "Renamed workflow");
+  assert.equal(initial.present[0].name, DEFAULT_WORKFLOWS[0].name);
+
+  const undone = undoHistory(recorded);
+  assert.equal(undone.present[0].name, DEFAULT_WORKFLOWS[0].name);
+  assert.equal(undone.future[0][0].name, "Renamed workflow");
+
+  const redone = redoHistory(undone);
+  assert.equal(redone.present[0].name, "Renamed workflow");
+  assert.equal(redone.future.length, 0);
+});
+
+test("workflow history clears redo after a new edit and bounds retained snapshots", () => {
+  let history = createHistoryState(DEFAULT_WORKFLOWS);
+  const first = structuredClone(DEFAULT_WORKFLOWS);
+  first[0].name = "First edit";
+  history = recordHistory(history, first);
+  history = undoHistory(history);
+  assert.equal(history.future.length, 1);
+
+  const replacement = structuredClone(DEFAULT_WORKFLOWS);
+  replacement[0].name = "Replacement edit";
+  history = recordHistory(history, replacement);
+  assert.equal(history.future.length, 0);
+
+  for (let index = 0; index < MAX_HISTORY_ENTRIES + 5; index += 1) {
+    const next = structuredClone(history.present);
+    next[0].name = "Edit " + index;
+    history = recordHistory(history, next);
+  }
+  assert.equal(history.past.length, MAX_HISTORY_ENTRIES);
+});
+
+test("undo and redo are safe no-ops when history is empty", () => {
+  const history = createHistoryState(DEFAULT_WORKFLOWS);
+  assert.equal(undoHistory(history), history);
+  assert.equal(redoHistory(history), history);
 });

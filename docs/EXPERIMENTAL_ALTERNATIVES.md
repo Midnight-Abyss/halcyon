@@ -19,3 +19,7 @@ Schema/export can ship independently of cloud execution. Keep auto-execution dis
 
 ## Acceptance
 Round-trip validation, unsupported-node report, idempotent execution, human approval, immutable audit history.
+
+## Mumbai-region AWS options
+
+- **Lambda Durable Functions** are available in ap-south-1. Compare code-first checkpoint/replay with Step Functions' visual multi-service orchestration and Temporal's portable workflow runtime. The current exporter intentionally emits non-executable Pass-state drafts only. https://aws.amazon.com/about-aws/whats-new/2025/12/lambda-durable-functions-14-additional-regions/.

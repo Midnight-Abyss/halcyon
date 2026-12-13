@@ -41,3 +41,11 @@ Workflow graphs remain valid across edits and upgrades; no external action execu
 - Added a validated node-removal helper that removes incident edges, preserves immutable input state, and rejects unknown node identifiers. The editor now uses the shared helper.
 
 This slice is committed to `main`. CI and regression-test status are tracked in the implementation batch report; unresolved higher-priority roadmap items remain open.
+
+
+## Implementation update — 2026-12-13 (accessible node creation)
+
+- Added keyboard-accessible Add controls for every workflow node type; drag-and-drop remains available as an alternative.
+- Keyboard-created nodes use the first available non-overlapping canvas slot and report when the bounded layout is full.
+- The shared node insertion path is used by both drag-and-drop and the accessible controls.
+- Validation gate: workflow-store tests, lint and production build all passed in CI.

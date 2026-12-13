@@ -57,3 +57,11 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 - Integrated Undo and Redo controls into the editor; history changes are persisted through the existing versioned local workflow store.
 - Added tests for snapshot isolation, undo/redo, no-op boundaries, history limits and redo invalidation.
 - Workflow definitions remain local data only; undo/redo does not enable workflow execution.
+
+
+## Implementation update — 2026-12-13 (autosave crash recovery)
+
+- Workflow saves now write a validated pending snapshot before replacing the primary local-storage record, then remove the pending key after commit.
+- Startup prefers a valid pending snapshot and best-effort promotes it; malformed pending data is ignored in favor of the primary store.
+- Added tests for primary-write interruption and invalid recovery data.
+- Recovery is local-browser storage only; it is not a synchronized backup, version history, or protection against browser storage eviction.

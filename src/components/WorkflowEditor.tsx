@@ -55,10 +55,10 @@ const WorkflowEditor: React.FC = () => {
     [workflows, selectedWorkflowId]
   );
 
-  const commit = (next: Workflow[]) => {
+  const commit = (next: Workflow[], previous: Workflow[] = workflows) => {
     try {
       saveWorkflows(next);
-      setHistory((current) => recordHistory({ ...current, present: workflows }, next));
+      setHistory((current) => recordHistory({ ...current, present: previous }, next));
       setWorkflows(next);
       setNotice('Saved locally.');
       setNoticeIsError(false);
@@ -333,7 +333,7 @@ const WorkflowEditor: React.FC = () => {
                   ))}
                   onBlur={() => {
                     try {
-                      commit(workflows);
+                      commit(workflows, history.present);
                       setNotice('Saved locally.');
                       setNoticeIsError(false);
                     } catch (error) {

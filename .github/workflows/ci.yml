@@ -1,4 +1,4 @@
-name: NudgeXR CI
+name: Halcyon | Frontend CI
 
 on:
   push:

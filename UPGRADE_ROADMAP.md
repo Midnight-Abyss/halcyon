@@ -96,3 +96,9 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 
 - Added validated, deterministic workflow-level diffs for additions/removals, workflow metadata, individual node fields, and connection additions/removals.
 - The helper rejects invalid snapshots, clones returned values, and does not mutate either input. UI presentation and selective restore remain separate follow-up work.
+
+
+## Implementation update — 2026-12-14 (granular comparison UI)
+
+- Integrated the granular diff primitive into the version-history panel. Selecting an earlier snapshot now shows workflow-level change counts and, for the selected workflow, node additions/removals, individual node field changes, and connection additions/removals with before/after values.
+- Comparison remains read-only; restoring still creates a new validated local revision. The browser-local history is not a tamper-evident audit log or remote backup.

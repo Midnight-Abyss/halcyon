@@ -65,3 +65,13 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 - Startup prefers a valid pending snapshot and best-effort promotes it; malformed pending data is ignored in favor of the primary store.
 - Added tests for primary-write interruption and invalid recovery data.
 - Recovery is local-browser storage only; it is not a synchronized backup, version history, or protection against browser storage eviction.
+
+
+## Implementation update — 2026-12-13 (bounded workflow version history)
+
+- Added validated local version snapshots with a 20-snapshot retention bound and duplicate-content suppression.
+- Added structural workflow-level diff output for added, removed and modified workflows.
+- Added validated selective restore by snapshot identifier; restored data is cloned and revalidated before return.
+- Added local-storage load/save helpers with malformed-history fallback and explicit storage-unavailable errors.
+- Added regression tests for retention, immutability, diff classification, restore validation and storage round trips.
+- Version history remains browser-local; it is not a remote backup, tamper-evident audit log, or workflow execution feature.

@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Play, Plus, Settings, Trash2, Zap, MessageSquare, Clock, CheckCircle, GitBranch } from 'lucide-react';
 import {
+  connectNodes,
   createWorkflow,
   exportWorkflows,
   importWorkflows,
@@ -39,7 +40,9 @@ const WorkflowEditor: React.FC = () => {
   const [workflows, setWorkflows] = useState<Workflow[]>(() => loadWorkflows());
   const [selectedWorkflowId, setSelectedWorkflowId] = useState(() => loadWorkflows()[0]?.id ?? '');
   const [notice, setNotice] = useState('Workflow definitions are stored locally on this device.');
-  const [noticeIsError, setNoticeIsError] = useState(false);\n  const [connectionFrom, setConnectionFrom] = useState('');\n  const [connectionTo, setConnectionTo] = useState('');
+  const [noticeIsError, setNoticeIsError] = useState(false);
+  const [connectionFrom, setConnectionFrom] = useState('');
+  const [connectionTo, setConnectionTo] = useState('');
 
   const selectedWorkflow = useMemo(
     () => workflows.find((workflow) => workflow.id === selectedWorkflowId) ?? workflows[0],

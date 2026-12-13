@@ -1,4 +1,5 @@
 const STORAGE_KEY = "nudgexr.workflow-store.v1";
+const RECOVERY_KEY = `${STORAGE_KEY}.pending`;
 const MAX_WORKFLOW_EXPORT_BYTES = 256 * 1024;
 const NODE_TYPES = new Set(["trigger", "condition", "message", "delay", "action"]);
 
@@ -121,18 +122,36 @@ function validateWorkflowCollection(workflows) {
   return errors;
 }
 
+function parseStoredWorkflows(raw) {
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw);
+    if (parsed?.version !== 1 || !Array.isArray(parsed.workflows) ||
+        validateWorkflowCollection(parsed.workflows).length !== 0) {
+      return null;
+    }
+    return clone(parsed.workflows);
+  } catch (_) {
+    return null;
+  }
+}
+
 function loadWorkflows(storage = globalThis.localStorage) {
   if (!storage) return clone(DEFAULT_WORKFLOWS);
   try {
-    const raw = storage.getItem(STORAGE_KEY);
-    if (!raw) return clone(DEFAULT_WORKFLOWS);
-    const parsed = JSON.parse(raw);
-    if (parsed?.version !== 1 || !Array.isArray(parsed.workflows) || parsed.workflows.length === 0) {
-      return clone(DEFAULT_WORKFLOWS);
+    const pending = parseStoredWorkflows(storage.getItem(RECOVERY_KEY));
+    if (pending) {
+      // The pending snapshot is written before the primary key. If a prior
+      // save was interrupted, prefer the last validated intent and promote it.
+      try {
+        storage.setItem(STORAGE_KEY, JSON.stringify({ version: 1, workflows: pending }));
+        storage.removeItem(RECOVERY_KEY);
+      } catch (_) {
+        // Recovery remains available in the journal for the next startup.
+      }
+      return pending;
     }
-    return validateWorkflowCollection(parsed.workflows).length === 0
-      ? clone(parsed.workflows)
-      : clone(DEFAULT_WORKFLOWS);
+    return parseStoredWorkflows(storage.getItem(STORAGE_KEY)) || clone(DEFAULT_WORKFLOWS);
   } catch (_) {
     return clone(DEFAULT_WORKFLOWS);
   }
@@ -142,7 +161,12 @@ function saveWorkflows(workflows, storage = globalThis.localStorage) {
   if (!storage) throw new Error("Local storage is unavailable.");
   const errors = validateWorkflowCollection(workflows);
   if (errors.length) throw new Error(errors.join(" "));
-  storage.setItem(STORAGE_KEY, JSON.stringify({ version: 1, workflows }));
+  const serialized = JSON.stringify({ version: 1, workflows });
+  // Write-ahead snapshot: if the primary write fails or the page closes
+  // between writes, loadWorkflows can recover this validated snapshot.
+  storage.setItem(RECOVERY_KEY, serialized);
+  storage.setItem(STORAGE_KEY, serialized);
+  storage.removeItem(RECOVERY_KEY);
 }
 
 function exportWorkflows(workflows) {
@@ -264,4 +288,4 @@ function removeNode(workflow, nodeId) {
   return next;
 }
 
-export { STORAGE_KEY, DEFAULT_WORKFLOWS, MAX_WORKFLOW_EXPORT_BYTES, MAX_HISTORY_ENTRIES, validateWorkflow, validateWorkflowCollection, loadWorkflows, saveWorkflows, exportWorkflows, importWorkflows, createWorkflow, connectNodes, removeNode, createHistoryState, recordHistory, undoHistory, redoHistory };
+export { STORAGE_KEY, RECOVERY_KEY, DEFAULT_WORKFLOWS, MAX_WORKFLOW_EXPORT_BYTES, MAX_HISTORY_ENTRIES, validateWorkflow, validateWorkflowCollection, loadWorkflows, saveWorkflows, exportWorkflows, importWorkflows, createWorkflow, connectNodes, removeNode, createHistoryState, recordHistory, undoHistory, redoHistory };

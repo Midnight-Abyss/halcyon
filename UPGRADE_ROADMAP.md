@@ -83,3 +83,11 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 - Successful editor commits, undo and redo now append immutable validated snapshots when content changes; identical content is deduplicated and retention remains capped at 20.
 - Added a version-history panel with timestamps, workflow counts and explicit restore actions. Restores pass through workflow validation and are recorded as a new revision rather than rewriting history.
 - Version history remains browser-local and is not a cloud backup or cross-device synchronization mechanism. No workflow execution is triggered by restore.
+
+
+## Implementation update — 2026-12-13 (version comparison UI)
+
+- Added a comparison selector to the version-history panel. Users can select any retained earlier snapshot and compare it with the latest saved snapshot.
+- The editor displays workflow-level additions, removals and modifications using the existing validated `diffVersions` helper.
+- Empty comparisons are explicit; the selector is disabled until at least two snapshots exist.
+- The current diff granularity is workflow-level. Individual node-property and connection-level diff visualization remains open. Version history is still local-only.

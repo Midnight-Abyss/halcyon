@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { STORAGE_KEY, RECOVERY_KEY, DEFAULT_WORKFLOWS, MAX_WORKFLOW_EXPORT_BYTES, MAX_HISTORY_ENTRIES, validateWorkflow, loadWorkflows, saveWorkflows, exportWorkflows, importWorkflows, connectNodes, removeNode, createHistoryState, recordHistory, undoHistory, redoHistory } from "../src/lib/workflowStore.js";
+import { STORAGE_KEY, RECOVERY_KEY, VERSION_HISTORY_KEY, DEFAULT_WORKFLOWS, MAX_WORKFLOW_EXPORT_BYTES, MAX_HISTORY_ENTRIES, MAX_VERSION_SNAPSHOTS, validateWorkflow, loadWorkflows, saveWorkflows, exportWorkflows, importWorkflows, connectNodes, removeNode, createHistoryState, recordHistory, undoHistory, redoHistory, createVersionSnapshot, createVersionHistory, recordVersion, diffVersions, restoreVersion, loadVersionHistory, saveVersionHistory } from "../src/lib/workflowStore.js";
 
 function fakeStorage(initial = null) {
   const values = new Map();
@@ -168,4 +168,54 @@ test("undo and redo are safe no-ops when history is empty", () => {
   const history = createHistoryState(DEFAULT_WORKFLOWS);
   assert.equal(undoHistory(history), history);
   assert.equal(redoHistory(history), history);
+});
+
+
+test("version history records bounded immutable snapshots and ignores identical versions", () => {
+  let versions = createVersionHistory(DEFAULT_WORKFLOWS);
+  const changed = structuredClone(DEFAULT_WORKFLOWS);
+  changed[0].name = "Version two";
+  versions = recordVersion(versions, changed, { id: "v2", label: "Rename" });
+  assert.equal(versions.length, 2);
+  assert.equal(recordVersion(versions, changed), versions);
+  assert.equal(versions[0].workflows[0].name, DEFAULT_WORKFLOWS[0].name);
+
+  for (let index = 0; index < MAX_VERSION_SNAPSHOTS + 3; index += 1) {
+    const next = structuredClone(changed);
+    next[0].name = "Version " + index;
+    versions = recordVersion(versions, next, { id: "generated-" + index });
+  }
+  assert.equal(versions.length, MAX_VERSION_SNAPSHOTS);
+});
+
+test("version diff identifies additions, removals and modifications", () => {
+  const before = createVersionSnapshot(DEFAULT_WORKFLOWS, { id: "before" });
+  const changed = structuredClone(DEFAULT_WORKFLOWS);
+  changed[0].name = "Renamed onboarding";
+  changed.push({
+    ...structuredClone(DEFAULT_WORKFLOWS[1]),
+    id: "workflow-added",
+    name: "New workflow",
+  });
+  const after = createVersionSnapshot(changed, { id: "after" });
+  const diff = diffVersions(before, after);
+  assert.deepEqual(diff.map((item) => item.change), ["modified", "added"]);
+  assert.equal(diff[0].workflowName, "Renamed onboarding");
+});
+
+test("version restore validates and returns an isolated snapshot", () => {
+  const versions = createVersionHistory(DEFAULT_WORKFLOWS);
+  const restored = restoreVersion(versions, versions[0].id);
+  restored[0].name = "Mutated copy";
+  assert.equal(versions[0].workflows[0].name, DEFAULT_WORKFLOWS[0].name);
+  assert.throws(() => restoreVersion(versions, "missing"), /does not exist/);
+});
+
+test("version history storage rejects malformed snapshots and round-trips valid history", () => {
+  const storage = fakeStorage();
+  const versions = createVersionHistory(DEFAULT_WORKFLOWS);
+  saveVersionHistory(versions, storage);
+  assert.deepEqual(loadVersionHistory(storage), versions);
+  storage.setItem(VERSION_HISTORY_KEY, JSON.stringify([{ id: "bad", workflows: [] }]));
+  assert.deepEqual(loadVersionHistory(storage), createVersionHistory(DEFAULT_WORKFLOWS).map((v) => ({ ...v, id: versions[0].id, createdAt: versions[0].createdAt })));
 });

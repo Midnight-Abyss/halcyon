@@ -39,7 +39,7 @@ const WorkflowEditor: React.FC = () => {
   const [workflows, setWorkflows] = useState<Workflow[]>(() => loadWorkflows());
   const [selectedWorkflowId, setSelectedWorkflowId] = useState(() => loadWorkflows()[0]?.id ?? '');
   const [notice, setNotice] = useState('Workflow definitions are stored locally on this device.');
-  const [noticeIsError, setNoticeIsError] = useState(false);
+  const [noticeIsError, setNoticeIsError] = useState(false);\n  const [connectionFrom, setConnectionFrom] = useState('');\n  const [connectionTo, setConnectionTo] = useState('');
 
   const selectedWorkflow = useMemo(
     () => workflows.find((workflow) => workflow.id === selectedWorkflowId) ?? workflows[0],
@@ -132,6 +132,19 @@ const WorkflowEditor: React.FC = () => {
     const errors = validateWorkflow(selectedWorkflow);
     setNotice(errors.length ? errors.join(' ') : 'Workflow structure is valid. Dry-run only; no external actions are executed.');
     setNoticeIsError(errors.length > 0);
+  };
+
+  const handleConnect = () => {
+    if (!selectedWorkflow || !connectionFrom || !connectionTo) return;
+    try {
+      const next = connectNodes(selectedWorkflow, connectionFrom, connectionTo);
+      updateSelected({ connections: next.connections });
+      setNotice('Connection added and validated. No workflow was executed.');
+      setNoticeIsError(false);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : 'Unable to connect nodes.');
+      setNoticeIsError(true);
+    }
   };
 
   const handleDrop = (event: React.DragEvent<HTMLDivElement>) => {
@@ -314,6 +327,48 @@ const WorkflowEditor: React.FC = () => {
                 })}
               </div>
             </div>
+
+            <section className="mt-6 rounded-lg border border-white/10 bg-white/5 p-4" aria-label="Workflow connections">
+              <div className="flex flex-wrap items-end gap-3">
+                <label className="flex min-w-[180px] flex-1 flex-col gap-1 text-xs text-gray-300">
+                  From node
+                  <select value={connectionFrom} onChange={(event) => setConnectionFrom(event.target.value)} className="rounded bg-slate-800 px-3 py-2 text-sm text-white">
+                    <option value="">Select source</option>
+                    {selectedWorkflow.nodes.map((node) => <option key={node.id} value={node.id}>{node.title}</option>)}
+                  </select>
+                </label>
+                <label className="flex min-w-[180px] flex-1 flex-col gap-1 text-xs text-gray-300">
+                  To node
+                  <select value={connectionTo} onChange={(event) => setConnectionTo(event.target.value)} className="rounded bg-slate-800 px-3 py-2 text-sm text-white">
+                    <option value="">Select destination</option>
+                    {selectedWorkflow.nodes.map((node) => <option key={node.id} value={node.id}>{node.title}</option>)}
+                  </select>
+                </label>
+                <button type="button" onClick={handleConnect} disabled={!connectionFrom || !connectionTo} className="rounded bg-blue-600 px-4 py-2 text-sm text-white disabled:cursor-not-allowed disabled:opacity-50">
+                  Connect nodes
+                </button>
+              </div>
+              <ul className="mt-3 space-y-2">
+                {selectedWorkflow.connections.map((connection) => {
+                  const from = selectedWorkflow.nodes.find((node) => node.id === connection.from);
+                  const to = selectedWorkflow.nodes.find((node) => node.id === connection.to);
+                  return (
+                    <li key={`${connection.from}->${connection.to}`} className="flex items-center justify-between gap-3 text-xs text-gray-300">
+                      <span>{from?.title ?? connection.from} → {to?.title ?? connection.to}</span>
+                      <button
+                        type="button"
+                        onClick={() => updateSelected({ connections: selectedWorkflow.connections.filter((edge) => edge.from !== connection.from || edge.to !== connection.to) })}
+                        className="rounded bg-red-600/70 px-2 py-1 text-white hover:bg-red-600"
+                        aria-label={`Remove connection from ${from?.title ?? connection.from} to ${to?.title ?? connection.to}`}
+                      >
+                        Remove
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+              <p className="mt-2 text-xs text-gray-400">Connections are validated for missing nodes, duplicates, self-links and cycles before saving.</p>
+            </section>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6">
               <div className="bg-white/10 rounded-lg p-4">

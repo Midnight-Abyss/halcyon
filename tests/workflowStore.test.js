@@ -83,3 +83,17 @@ test("connectNodes rejects self, duplicate, dangling and cyclic edges", () => {
   assert.throws(() => connectNodes(workflow, "missing", "n2"), /existing nodes/);
   assert.throws(() => connectNodes(workflow, "n4", "n1"), /acyclic/);
 });
+
+
+test("removeNode deletes the node and all incident edges without mutating the source", () => {
+  const workflow = structuredClone(DEFAULT_WORKFLOWS[0]);
+  const next = removeNode(workflow, "n2");
+  assert.equal(next.nodes.some((node) => node.id === "n2"), false);
+  assert.equal(next.connections.some((edge) => edge.from === "n2" || edge.to === "n2"), false);
+  assert.equal(workflow.nodes.some((node) => node.id === "n2"), true);
+});
+
+test("removeNode rejects unknown node identifiers", () => {
+  const workflow = structuredClone(DEFAULT_WORKFLOWS[0]);
+  assert.throws(() => removeNode(workflow, "missing"), /does not exist/);
+});

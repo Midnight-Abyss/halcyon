@@ -54,12 +54,21 @@ function validateWorkflow(workflow) {
   const nodes = Array.isArray(workflow.nodes) ? workflow.nodes : [];
   const ids = new Set();
   for (const node of nodes) {
-    if (!node || typeof node.id !== "string" || !node.id.trim()) errors.push("Every node requires a unique ID.");
+    if (!node || typeof node.id !== "string" || !node.id.trim() || node.id.length > 128) errors.push("Every node requires a unique ID of at most 128 characters.");
     else if (ids.has(node.id)) errors.push(`Duplicate node ID: ${node.id}`);
     else ids.add(node.id);
     if (!NODE_TYPES.has(node?.type)) errors.push(`Unsupported node type: ${node?.type}`);
-    if (!Number.isFinite(node?.x) || !Number.isFinite(node?.y)) errors.push("Node coordinates must be finite numbers.");
-    if (typeof node?.title !== "string" || !node.title.trim()) errors.push("Every node requires a title.");
+    if (!Number.isFinite(node?.x) || !Number.isFinite(node?.y) ||
+        Math.abs(node.x) > 1000000 || Math.abs(node.y) > 1000000) {
+      errors.push("Node coordinates must be finite and within ±1,000,000.");
+    }
+    if (typeof node?.title !== "string" || !node.title.trim() || node.title.length > 100) {
+      errors.push("Every node requires a title of at most 100 characters.");
+    }
+    if (node?.content !== undefined &&
+        (typeof node.content !== "string" || node.content.length > 10000)) {
+      errors.push("Node content must be text of at most 10,000 characters.");
+    }
   }
 
   const edges = Array.isArray(workflow.connections) ? workflow.connections : [];

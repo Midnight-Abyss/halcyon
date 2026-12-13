@@ -320,6 +320,66 @@ function saveVersionHistory(history, storage = globalThis.localStorage) {
   storage.setItem(VERSION_HISTORY_KEY, JSON.stringify(history));
 }
 
+function diffWorkflowDetails(beforeWorkflows, afterWorkflows) {
+  const beforeErrors = validateWorkflowCollection(beforeWorkflows);
+  const afterErrors = validateWorkflowCollection(afterWorkflows);
+  if (beforeErrors.length || afterErrors.length) {
+    throw new Error([...beforeErrors, ...afterErrors].join(" "));
+  }
+  const beforeById = new Map(beforeWorkflows.map((workflow) => [workflow.id, workflow]));
+  const afterById = new Map(afterWorkflows.map((workflow) => [workflow.id, workflow]));
+  const changes = [];
+  const same = (left, right) => JSON.stringify(left) === JSON.stringify(right);
+  const workflowFields = ["name", "status", "triggers", "settings", "lastModified"];
+
+  for (const id of [...new Set([...beforeById.keys(), ...afterById.keys()])].sort()) {
+    const before = beforeById.get(id);
+    const after = afterById.get(id);
+    if (!before) {
+      changes.push({ workflowId: id, kind: "workflow-added", after: clone(after) });
+      continue;
+    }
+    if (!after) {
+      changes.push({ workflowId: id, kind: "workflow-removed", before: clone(before) });
+      continue;
+    }
+    for (const field of workflowFields) {
+      if (!same(before[field], after[field])) {
+        changes.push({ workflowId: id, kind: "workflow-field", field,
+          before: clone(before[field]), after: clone(after[field]) });
+      }
+    }
+
+    const beforeNodes = new Map(before.nodes.map((node) => [node.id, node]));
+    const afterNodes = new Map(after.nodes.map((node) => [node.id, node]));
+    for (const nodeId of [...new Set([...beforeNodes.keys(), ...afterNodes.keys()])].sort()) {
+      const oldNode = beforeNodes.get(nodeId);
+      const newNode = afterNodes.get(nodeId);
+      if (!oldNode) {
+        changes.push({ workflowId: id, kind: "node-added", nodeId, after: clone(newNode) });
+      } else if (!newNode) {
+        changes.push({ workflowId: id, kind: "node-removed", nodeId, before: clone(oldNode) });
+      } else {
+        for (const field of ["type", "title", "content", "x", "y"]) {
+          if (!same(oldNode[field], newNode[field])) {
+            changes.push({ workflowId: id, kind: "node-field", nodeId, field,
+              before: clone(oldNode[field]), after: clone(newNode[field]) });
+          }
+        }
+      }
+    }
+
+    const edgeKey = (edge) => JSON.stringify([edge.from, edge.to]);
+    const oldEdges = new Map(before.connections.map((edge) => [edgeKey(edge), edge]));
+    const newEdges = new Map(after.connections.map((edge) => [edgeKey(edge), edge]));
+    for (const key of [...new Set([...oldEdges.keys(), ...newEdges.keys()])].sort()) {
+      if (!oldEdges.has(key)) changes.push({ workflowId: id, kind: "connection-added", after: clone(newEdges.get(key)) });
+      else if (!newEdges.has(key)) changes.push({ workflowId: id, kind: "connection-removed", before: clone(oldEdges.get(key)) });
+    }
+  }
+  return changes;
+}
+
 const MAX_HISTORY_ENTRIES = 50;
 
 function createHistoryState(workflows) {
@@ -403,4 +463,4 @@ function removeNode(workflow, nodeId) {
   return next;
 }
 
-export { STORAGE_KEY, RECOVERY_KEY, DEFAULT_WORKFLOWS, MAX_WORKFLOW_EXPORT_BYTES, MAX_HISTORY_ENTRIES, VERSION_HISTORY_KEY, MAX_VERSION_SNAPSHOTS, validateWorkflow, validateWorkflowCollection, loadWorkflows, saveWorkflows, exportWorkflows, importWorkflows, createWorkflow, connectNodes, removeNode, createHistoryState, recordHistory, undoHistory, redoHistory, createVersionSnapshot, createVersionHistory, recordVersion, diffVersions, restoreVersion, loadVersionHistory, saveVersionHistory };
+export { STORAGE_KEY, RECOVERY_KEY, DEFAULT_WORKFLOWS, MAX_WORKFLOW_EXPORT_BYTES, MAX_HISTORY_ENTRIES, VERSION_HISTORY_KEY, MAX_VERSION_SNAPSHOTS, validateWorkflow, validateWorkflowCollection, loadWorkflows, saveWorkflows, exportWorkflows, importWorkflows, createWorkflow, connectNodes, removeNode, createHistoryState, recordHistory, undoHistory, redoHistory, createVersionSnapshot, createVersionHistory, recordVersion, diffVersions, diffWorkflowDetails, restoreVersion, loadVersionHistory, saveVersionHistory };

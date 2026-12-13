@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { STORAGE_KEY, DEFAULT_WORKFLOWS, MAX_WORKFLOW_EXPORT_BYTES, validateWorkflow, loadWorkflows, saveWorkflows, exportWorkflows, importWorkflows } from "../src/lib/workflowStore.js";
+import { STORAGE_KEY, DEFAULT_WORKFLOWS, MAX_WORKFLOW_EXPORT_BYTES, validateWorkflow, loadWorkflows, saveWorkflows, exportWorkflows, importWorkflows, connectNodes } from "../src/lib/workflowStore.js";
 
 function fakeStorage(initial = null) {
   let value = initial;
@@ -65,4 +65,21 @@ test("workflow collections reject duplicate workflow identifiers", () => {
   const duplicate = structuredClone(DEFAULT_WORKFLOWS[0]);
   assert.throws(() => saveWorkflows([DEFAULT_WORKFLOWS[0], duplicate], fakeStorage()), /Duplicate workflow ID/);
   assert.throws(() => importWorkflows(JSON.stringify({ version: 1, workflows: [DEFAULT_WORKFLOWS[0], duplicate] })), /Duplicate workflow ID/);
+});
+
+
+test("connectNodes adds a valid edge without mutating the original workflow", () => {
+  const workflow = structuredClone(DEFAULT_WORKFLOWS[0]);
+  const next = connectNodes(workflow, "n3", "n4");
+  assert.equal(next.connections.length, workflow.connections.length + 1);
+  assert.deepEqual(next.connections.at(-1), { from: "n3", to: "n4" });
+  assert.equal(workflow.connections.length, 3);
+});
+
+test("connectNodes rejects self, duplicate, dangling and cyclic edges", () => {
+  const workflow = structuredClone(DEFAULT_WORKFLOWS[0]);
+  assert.throws(() => connectNodes(workflow, "n1", "n1"), /Self-connections/);
+  assert.throws(() => connectNodes(workflow, "n1", "n2"), /Duplicate connection/);
+  assert.throws(() => connectNodes(workflow, "missing", "n2"), /existing nodes/);
+  assert.throws(() => connectNodes(workflow, "n4", "n1"), /acyclic/);
 });

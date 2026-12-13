@@ -14,6 +14,10 @@ import {
   MAX_WORKFLOW_EXPORT_BYTES,
   saveWorkflows,
   validateWorkflow,
+  loadVersionHistory,
+  recordVersion,
+  restoreVersion,
+  saveVersionHistory,
 } from '../lib/workflowStore';
 import type { Workflow, WorkflowNode, WorkflowNodeType } from '../lib/workflowStore';
 
@@ -44,6 +48,7 @@ const NODE_ICONS: Record<WorkflowNodeType, React.ComponentType<{ className?: str
 const WorkflowEditor: React.FC = () => {
   const [workflows, setWorkflows] = useState<Workflow[]>(() => loadWorkflows());
   const [history, setHistory] = useState(() => createHistoryState(loadWorkflows()));
+  const [versionHistory, setVersionHistory] = useState(() => loadVersionHistory(globalThis.localStorage, loadWorkflows()));
   const [selectedWorkflowId, setSelectedWorkflowId] = useState(() => loadWorkflows()[0]?.id ?? '');
   const [notice, setNotice] = useState('Workflow definitions are stored locally on this device.');
   const [noticeIsError, setNoticeIsError] = useState(false);
@@ -57,7 +62,10 @@ const WorkflowEditor: React.FC = () => {
 
   const commit = (next: Workflow[], previous: Workflow[] = workflows) => {
     try {
+      const nextVersions = recordVersion(versionHistory, next, { label: 'Editor change' });
       saveWorkflows(next);
+      saveVersionHistory(nextVersions);
+      setVersionHistory(nextVersions);
       setHistory((current) => recordHistory({ ...current, present: previous }, next));
       setWorkflows(next);
       setNotice('Saved locally.');
@@ -73,13 +81,29 @@ const WorkflowEditor: React.FC = () => {
       const current = { ...history, present: workflows };
       const next = direction === 'undo' ? undoHistory(current) : redoHistory(current);
       if (next === current) return;
+      const nextVersions = recordVersion(versionHistory, next.present, { label: direction === 'undo' ? 'Undo' : 'Redo' });
       saveWorkflows(next.present);
+      saveVersionHistory(nextVersions);
+      setVersionHistory(nextVersions);
       setHistory(next);
       setWorkflows(next.present);
       setNotice(direction === 'undo' ? 'Last workflow change undone.' : 'Workflow change restored.');
       setNoticeIsError(false);
     } catch (error) {
       setNotice(error instanceof Error ? error.message : 'Unable to change workflow history.');
+      setNoticeIsError(true);
+    }
+  };
+
+  const handleRestoreVersion = (snapshotId: string) => {
+    try {
+      const restored = restoreVersion(versionHistory, snapshotId);
+      commit(restored);
+      setSelectedWorkflowId(restored[0]?.id ?? '');
+      setNotice('Version restored as a new local revision.');
+      setNoticeIsError(false);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : 'Unable to restore version.');
       setNoticeIsError(true);
     }
   };
@@ -317,6 +341,26 @@ const WorkflowEditor: React.FC = () => {
               </div>
               <p className="mt-3 text-xs text-gray-400">Drag a node onto the canvas. Definitions are saved in local browser storage.</p>
             </div>
+
+            <section className="mt-8 border-t border-white/10 pt-5" aria-label="Workflow version history">
+              <div className="flex items-center justify-between gap-2 mb-3">
+                <h3 className="text-white font-semibold">Version history</h3>
+                <span className="text-xs text-gray-400">{versionHistory.length}/20</span>
+              </div>
+              <p className="text-xs text-gray-400 mb-3">Local snapshots only. Restoring creates a new revision; it does not execute workflows.</p>
+              <ol className="space-y-2">
+                {[...versionHistory].reverse().map((snapshot) => (
+                  <li key={snapshot.id} className="rounded-lg bg-white/5 p-3">
+                    <div className="text-xs text-white font-medium">{snapshot.label}</div>
+                    <time className="block mt-1 text-xs text-gray-400" dateTime={snapshot.createdAt}>{new Date(snapshot.createdAt).toLocaleString()}</time>
+                    <div className="mt-2 flex items-center justify-between gap-2">
+                      <span className="text-xs text-gray-500">{snapshot.workflows.length} workflows</span>
+                      <button type="button" onClick={() => handleRestoreVersion(snapshot.id)} disabled={JSON.stringify(snapshot.workflows) === JSON.stringify(workflows)} className="rounded bg-slate-700 px-2 py-1 text-xs text-white hover:bg-slate-600 disabled:opacity-40 disabled:cursor-not-allowed" aria-label={`Restore version ${snapshot.label}`}>Restore</button>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </section>
           </aside>
 
           <section className="lg:col-span-3 bg-white/5 border border-white/20 rounded-xl p-5">

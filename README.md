@@ -40,3 +40,8 @@ Run `npm test`, `npm run lint` and `npm run build` before release.
 ## Engineering roadmap
 
 See [UPGRADE_ROADMAP.md](UPGRADE_ROADMAP.md) for prioritized gaps, implementation order and release gates.
+
+
+## Workflow history and comparison
+
+Workflow history supports version snapshots and deterministic granular diffs for workflow metadata, node additions/removals/field changes, and connection additions/removals. The diff utility validates both snapshots and does not mutate them. It is a comparison primitive; granular UI rendering and selective restore are not yet exposed.

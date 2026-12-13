@@ -49,3 +49,11 @@ This slice is committed to `main`. CI and regression-test status are tracked in 
 - Keyboard-created nodes use the first available non-overlapping canvas slot and report when the bounded layout is full.
 - The shared node insertion path is used by both drag-and-drop and the accessible controls.
 - Validation gate: workflow-store tests, lint and production build all passed in CI.
+
+
+## Implementation update — 2026-12-13 (bounded undo and redo)
+
+- Added immutable workflow history snapshots with a 50-entry bound, undo/redo transitions, and redo-branch invalidation after a new edit.
+- Integrated Undo and Redo controls into the editor; history changes are persisted through the existing versioned local workflow store.
+- Added tests for snapshot isolation, undo/redo, no-op boundaries, history limits and redo invalidation.
+- Workflow definitions remain local data only; undo/redo does not enable workflow execution.

@@ -1,13 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { STORAGE_KEY, DEFAULT_WORKFLOWS, MAX_WORKFLOW_EXPORT_BYTES, MAX_HISTORY_ENTRIES, validateWorkflow, loadWorkflows, saveWorkflows, exportWorkflows, importWorkflows, connectNodes, removeNode, createHistoryState, recordHistory, undoHistory, redoHistory } from "../src/lib/workflowStore.js";
+import { STORAGE_KEY, RECOVERY_KEY, DEFAULT_WORKFLOWS, MAX_WORKFLOW_EXPORT_BYTES, MAX_HISTORY_ENTRIES, validateWorkflow, loadWorkflows, saveWorkflows, exportWorkflows, importWorkflows, connectNodes, removeNode, createHistoryState, recordHistory, undoHistory, redoHistory } from "../src/lib/workflowStore.js";
 
 function fakeStorage(initial = null) {
-  let value = initial;
+  const values = new Map();
+  if (initial !== null) values.set(STORAGE_KEY, initial);
   return {
-    getItem: () => value,
-    setItem: (_key, next) => { value = next; },
-    read: () => value
+    getItem: (key) => values.get(key) ?? null,
+    setItem: (key, next) => { values.set(key, next); },
+    removeItem: (key) => { values.delete(key); },
+    read: (key = STORAGE_KEY) => values.get(key) ?? null
   };
 }
 
@@ -22,6 +24,30 @@ test("workflow store persists and restores versioned definitions", () => {
   assert.equal(raw.version, 1);
   assert.deepEqual(loadWorkflows(storage), DEFAULT_WORKFLOWS);
   assert.equal(STORAGE_KEY, "nudgexr.workflow-store.v1");
+});
+
+test("workflow save recovers a validated pending snapshot after primary write failure", () => {
+  const storage = fakeStorage();
+  const changed = structuredClone(DEFAULT_WORKFLOWS);
+  changed[0].name = "Recovered after interrupted save";
+  const setItem = storage.setItem;
+  storage.setItem = (key, value) => {
+    if (key === STORAGE_KEY) throw new Error("simulated primary write failure");
+    setItem(key, value);
+  };
+
+  assert.throws(() => saveWorkflows(changed, storage), /simulated primary write failure/);
+  assert.ok(storage.read(RECOVERY_KEY));
+  assert.equal(loadWorkflows(storage)[0].name, "Recovered after interrupted save");
+});
+
+test("invalid pending recovery data does not replace a valid primary store", () => {
+  const storage = fakeStorage();
+  saveWorkflows(DEFAULT_WORKFLOWS, storage);
+  const changed = structuredClone(DEFAULT_WORKFLOWS);
+  changed[0].name = "Unvalidated recovery";
+  storage.setItem(RECOVERY_KEY, JSON.stringify({ version: 99, workflows: changed }));
+  assert.deepEqual(loadWorkflows(storage), DEFAULT_WORKFLOWS);
 });
 
 test("dangling edges and duplicate IDs are rejected", () => {

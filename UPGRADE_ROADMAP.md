@@ -112,3 +112,9 @@ A project-specific alternatives matrix and prioritized, non-linear implementatio
 ## Cloud experiment implementation — 2026-12-14
 
 - Added a non-executable Step Functions ASL draft exporter for linear workflows. It emits Pass states only and rejects branching, condition semantics and disconnected graphs; it never deploys or executes a workflow.
+
+
+## Implementation update — 2026-12-14 (deterministic frontend dependency installation)
+
+- Switched CI from `npm install` to `npm ci`, making CI installs conform to the committed package lockfile and fail on lockfile/package manifest drift.
+- This improves build reproducibility; dependency vulnerability review, lockfile refresh policy and browser-storage backup remain separate release gates.

@@ -118,3 +118,8 @@ A project-specific alternatives matrix and prioritized, non-linear implementatio
 
 - Switched CI from `npm install` to `npm ci`, making CI installs conform to the committed package lockfile and fail on lockfile/package manifest drift.
 - This improves build reproducibility; dependency vulnerability review, lockfile refresh policy and browser-storage backup remain separate release gates.
+
+## Implementation update — 2026-12-14 (workflow schema completeness)
+
+- Tightened workflow validation to enforce the declared persisted contract: bounded workflow IDs, bounded non-empty trigger strings, boolean execution/notification/activity settings, valid modification timestamps, and required bounded node content.
+- Added regression coverage for malformed metadata and oversized trigger values. This is local schema validation only; it does not add authenticated multi-user storage or server-side execution.

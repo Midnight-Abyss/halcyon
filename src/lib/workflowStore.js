@@ -46,9 +46,27 @@ function clone(value) {
 function validateWorkflow(workflow) {
   const errors = [];
   if (!workflow || typeof workflow !== "object") return ["Workflow must be an object."];
-  if (typeof workflow.id !== "string" || !workflow.id.trim()) errors.push("Workflow ID is required.");
+  if (typeof workflow.id !== "string" || !workflow.id.trim() || workflow.id.length > 128) {
+    errors.push("Workflow ID must contain 1–128 characters.");
+  }
   if (typeof workflow.name !== "string" || !workflow.name.trim() || workflow.name.length > 100) errors.push("Workflow name must contain 1–100 characters.");
   if (!["draft", "active", "paused"].includes(workflow.status)) errors.push("Workflow status is invalid.");
+  if (!Array.isArray(workflow.triggers) || workflow.triggers.length > 100 ||
+      workflow.triggers.some((trigger) => typeof trigger !== "string" ||
+        !trigger.trim() || trigger.length > 500)) {
+    errors.push("Workflow triggers must be an array of at most 100 non-empty strings of at most 500 characters.");
+  }
+  if (!workflow.settings || typeof workflow.settings !== "object" ||
+      Array.isArray(workflow.settings) ||
+      ["autoExecute", "notifications", "activityLog"].some(
+        (key) => typeof workflow.settings[key] !== "boolean"
+      )) {
+    errors.push("Workflow settings must define boolean autoExecute, notifications and activityLog values.");
+  }
+  if (typeof workflow.lastModified !== "string" ||
+      !Number.isFinite(Date.parse(workflow.lastModified))) {
+    errors.push("Workflow lastModified must be a valid timestamp.");
+  }
   if (!Array.isArray(workflow.nodes) || workflow.nodes.length === 0 || workflow.nodes.length > 100) errors.push("Workflow must contain 1–100 nodes.");
   if (!Array.isArray(workflow.connections) || workflow.connections.length > 300) errors.push("Workflow connections are invalid.");
 
@@ -66,8 +84,7 @@ function validateWorkflow(workflow) {
     if (typeof node?.title !== "string" || !node.title.trim() || node.title.length > 100) {
       errors.push("Every node requires a title of at most 100 characters.");
     }
-    if (node?.content !== undefined &&
-        (typeof node.content !== "string" || node.content.length > 262144)) {
+    if (typeof node?.content !== "string" || node.content.length > 262144) {
       errors.push("Node content must be text of at most 256 KiB.");
     }
   }

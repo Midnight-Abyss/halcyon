@@ -380,7 +380,7 @@ test("version history rejects duplicate IDs and non-RFC3339 timestamps", () => {
   assert.throws(() => saveVersionHistory([first, duplicate], storage), /Version history is invalid/);
   storage.setItem(VERSION_HISTORY_KEY, JSON.stringify([first, duplicate]));
   assert.equal(loadVersionHistory(storage).length, 1);
-  assert.equal(loadVersionHistory(storage)[0].label, "Initial");
+  assert.equal(loadVersionHistory(storage)[0].label, "Initial version");
 
   const malformedTime = structuredClone(first);
   malformedTime.id = "rotation-check-2";

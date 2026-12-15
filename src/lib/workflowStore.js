@@ -432,7 +432,29 @@ function createHistoryState(workflows) {
   return { past: [], present: clone(workflows), future: [] };
 }
 
+function validateHistoryState(history) {
+  if (!history || typeof history !== "object" || Array.isArray(history) ||
+      !Array.isArray(history.past) || !Array.isArray(history.future) ||
+      history.past.length > MAX_HISTORY_ENTRIES ||
+      history.future.length > MAX_HISTORY_ENTRIES) {
+    return ["Workflow history structure or retained snapshot count is invalid."];
+  }
+  const errors = [];
+  const snapshots = history.past.map((value) => ["past", value]);
+  snapshots.push(["present", history.present]);
+  snapshots.push(...history.future.map((value) => ["future", value]));
+  for (const [label, snapshot] of snapshots) {
+    const snapshotErrors = validateWorkflowCollection(snapshot);
+    if (snapshotErrors.length) {
+      errors.push(...snapshotErrors.map((error) => "History " + label + " snapshot: " + error));
+    }
+  }
+  return errors;
+}
+
 function recordHistory(history, nextWorkflows) {
+  const historyErrors = validateHistoryState(history);
+  if (historyErrors.length) throw new Error(historyErrors.join(" "));
   const errors = validateWorkflowCollection(nextWorkflows);
   if (errors.length) throw new Error(errors.join(" "));
   if (JSON.stringify(history.present) === JSON.stringify(nextWorkflows)) return history;
@@ -444,6 +466,8 @@ function recordHistory(history, nextWorkflows) {
 }
 
 function undoHistory(history) {
+  const errors = validateHistoryState(history);
+  if (errors.length) throw new Error(errors.join(" "));
   if (!history.past.length) return history;
   const previous = history.past[history.past.length - 1];
   return {
@@ -454,6 +478,8 @@ function undoHistory(history) {
 }
 
 function redoHistory(history) {
+  const errors = validateHistoryState(history);
+  if (errors.length) throw new Error(errors.join(" "));
   if (!history.future.length) return history;
   const next = history.future[0];
   return {
@@ -532,4 +558,4 @@ function moveNode(workflow, nodeId, deltaX, deltaY) {
   return next;
 }
 
-export { STORAGE_KEY, RECOVERY_KEY, DEFAULT_WORKFLOWS, MAX_WORKFLOW_EXPORT_BYTES, MAX_HISTORY_ENTRIES, VERSION_HISTORY_KEY, MAX_VERSION_SNAPSHOTS, validateWorkflow, validateWorkflowCollection, loadWorkflows, saveWorkflows, exportWorkflows, importWorkflows, createWorkflow, connectNodes, removeNode, moveNode, createHistoryState, recordHistory, undoHistory, redoHistory, createVersionSnapshot, createVersionHistory, recordVersion, diffVersions, diffWorkflowDetails, restoreVersion, loadVersionHistory, saveVersionHistory };
+export { STORAGE_KEY, RECOVERY_KEY, DEFAULT_WORKFLOWS, MAX_WORKFLOW_EXPORT_BYTES, MAX_HISTORY_ENTRIES, VERSION_HISTORY_KEY, MAX_VERSION_SNAPSHOTS, validateWorkflow, validateWorkflowCollection, loadWorkflows, saveWorkflows, exportWorkflows, importWorkflows, createWorkflow, connectNodes, removeNode, moveNode, createHistoryState, validateHistoryState, recordHistory, undoHistory, redoHistory, createVersionSnapshot, createVersionHistory, recordVersion, diffVersions, diffWorkflowDetails, restoreVersion, loadVersionHistory, saveVersionHistory };

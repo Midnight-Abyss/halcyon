@@ -170,3 +170,10 @@ A project-specific alternatives matrix and prioritized, non-linear implementatio
 - Cyclic and non-JSON-serializable extension state now fails closed through the same validator rather than leaking incidental clone/serialization errors.
 - Added regressions for oversized extension payloads, cyclic state and BigInt values.
 - The byte count is measured after JSON serialization, so the serialization itself still allocates a temporary string; this is an application-level downstream-work bound, not a strict pre-allocation memory quota.
+
+
+## Implementation update — 2026-12-15 (version-history integrity)
+
+- Version-history snapshots now require bounded unique IDs, non-empty bounded labels, and strict timezone-qualified RFC 3339 timestamps consistent with workflow metadata validation.
+- Load and save paths reject duplicate snapshot IDs and malformed timestamps; corrupt persisted history falls back to a fresh validated baseline rather than exposing ambiguous version identities.
+- Added regression coverage for duplicate IDs and impossible calendar dates. Existing 20-snapshot and 5 MiB aggregate limits remain unchanged.

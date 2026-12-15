@@ -123,3 +123,10 @@ A project-specific alternatives matrix and prioritized, non-linear implementatio
 
 - Tightened workflow validation to enforce the declared persisted contract: bounded workflow IDs, bounded non-empty trigger strings, boolean execution/notification/activity settings, valid modification timestamps, and required bounded node content.
 - Added regression coverage for malformed metadata and oversized trigger values. This is local schema validation only; it does not add authenticated multi-user storage or server-side execution.
+
+
+## Implementation update — 2026-12-15 (workflow timestamp contract)
+
+- Tightened persisted workflow timestamps to require an RFC 3339 date-time with an explicit UTC designator or numeric offset.
+- Rejects local-time timestamps, invalid calendar dates, out-of-range clock fields and malformed offsets before workflow persistence/import.
+- Added positive UTC/offset cases and negative regression cases. This is schema validation only; it does not add a server-side identity boundary or execution engine.

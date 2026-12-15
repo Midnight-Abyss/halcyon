@@ -6,7 +6,7 @@
 ## What is established
 - The workflow editor and client-side validation provide a usable frontend prototype.
 - The assistant panel no longer presents fabricated sentiment, engagement or closing-probability values as live analytics. It clearly reports that no AI provider is connected.
-- Current branch head: `fcae6d78abf6718d8cd1a6f6f49e1b134bf07252`.
+- Current branch head: `b04b573956c42516c42316b6edb40b699fd174e9`.
 
 ## Tier 4 blockers
 1. No production backend, authentication/authorization service, tenant isolation or server-side data model has been qualified.

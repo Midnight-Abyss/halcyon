@@ -154,3 +154,11 @@ A project-specific alternatives matrix and prioritized, non-linear implementatio
 - `recordHistory`, `undoHistory` and `redoHistory` now reject malformed state deterministically instead of relying on incidental property access or carrying invalid snapshots forward.
 - Added regressions for malformed containers, invalid past/present/future snapshots and excessive retained history.
 - This protects the local history transition API; it is not a tamper-evident audit log and does not make browser storage authoritative or trusted.
+
+
+## Implementation update — 2026-12-15 (undo history aggregate resource bound)
+
+- The in-memory undo/redo history validator now rejects retained state whose serialized representation exceeds the existing 5 MiB version-history ceiling.
+- Non-JSON-serializable/cyclic retained state is rejected before snapshot cloning or undo/redo transitions.
+- Added regressions for oversized aggregate history and cyclic retained state across validation, undo, redo and history recording.
+- This bounds serialized history accepted by the state transition layer; it is not a tamper-evident audit log and does not make browser local storage a trusted persistence boundary.

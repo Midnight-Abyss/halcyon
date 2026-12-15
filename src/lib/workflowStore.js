@@ -439,6 +439,16 @@ function validateHistoryState(history) {
       history.future.length > MAX_HISTORY_ENTRIES) {
     return ["Workflow history structure or retained snapshot count is invalid."];
   }
+  let serializedHistory;
+  try {
+    serializedHistory = JSON.stringify(history);
+  } catch (_) {
+    return ["Workflow history must be JSON-serializable."];
+  }
+  if (typeof serializedHistory !== "string" ||
+      new TextEncoder().encode(serializedHistory).byteLength > MAX_STORED_VERSION_HISTORY_BYTES) {
+    return ["Workflow history exceeds the 5 MiB retained-state limit."];
+  }
   const errors = [];
   const snapshots = history.past.map((value) => ["past", value]);
   snapshots.push(["present", history.present]);

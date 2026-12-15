@@ -162,3 +162,11 @@ A project-specific alternatives matrix and prioritized, non-linear implementatio
 - Non-JSON-serializable/cyclic retained state is rejected before snapshot cloning or undo/redo transitions.
 - Added regressions for oversized aggregate history and cyclic retained state across validation, undo, redo and history recording.
 - This bounds serialized history accepted by the state transition layer; it is not a tamper-evident audit log and does not make browser local storage a trusted persistence boundary.
+
+
+## Implementation update — 2026-12-15 (aggregate workflow collection bound)
+
+- Moved the 256 KiB serialized workflow-collection ceiling into the shared collection validator, so in-memory creation, version snapshots, exports, saves and history transitions reject oversized extension fields consistently before their subsequent cloning or state transitions.
+- Cyclic and non-JSON-serializable extension state now fails closed through the same validator rather than leaking incidental clone/serialization errors.
+- Added regressions for oversized extension payloads, cyclic state and BigInt values.
+- The byte count is measured after JSON serialization, so the serialization itself still allocates a temporary string; this is an application-level downstream-work bound, not a strict pre-allocation memory quota.

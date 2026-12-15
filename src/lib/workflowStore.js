@@ -1,6 +1,8 @@
 const STORAGE_KEY = "nudgexr.workflow-store.v1";
 const RECOVERY_KEY = `${STORAGE_KEY}.pending`;
 const MAX_WORKFLOW_EXPORT_BYTES = 256 * 1024;
+const MAX_STORED_WORKFLOW_BYTES = 256 * 1024;
+const MAX_STORED_VERSION_HISTORY_BYTES = 5 * 1024 * 1024;
 const NODE_TYPES = new Set(["trigger", "condition", "message", "delay", "action"]);
 
 const DEFAULT_WORKFLOWS = [
@@ -156,8 +158,9 @@ function validateWorkflowCollection(workflows) {
 }
 
 function parseStoredWorkflows(raw) {
-  if (!raw) return null;
+  if (!raw || typeof raw !== "string") return null;
   try {
+    if (new TextEncoder().encode(raw).byteLength > MAX_STORED_WORKFLOW_BYTES) return null;
     const parsed = JSON.parse(raw);
     if (parsed?.version !== 1 || !Array.isArray(parsed.workflows) ||
         validateWorkflowCollection(parsed.workflows).length !== 0) {
@@ -331,7 +334,11 @@ function restoreVersion(history, snapshotId) {
 function loadVersionHistory(storage = globalThis.localStorage, fallback = DEFAULT_WORKFLOWS) {
   if (!storage) return createVersionHistory(fallback);
   try {
-    const parsed = JSON.parse(storage.getItem(VERSION_HISTORY_KEY) || "null");
+    const raw = storage.getItem(VERSION_HISTORY_KEY) || "null";
+    if (new TextEncoder().encode(raw).byteLength > MAX_STORED_VERSION_HISTORY_BYTES) {
+      return createVersionHistory(fallback);
+    }
+    const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed) || parsed.length === 0 ||
         parsed.length > MAX_VERSION_SNAPSHOTS ||
         parsed.some((snapshot) => validateVersionSnapshot(snapshot).length)) {
@@ -350,7 +357,11 @@ function saveVersionHistory(history, storage = globalThis.localStorage) {
       history.some((snapshot) => validateVersionSnapshot(snapshot).length)) {
     throw new Error("Version history is invalid.");
   }
-  storage.setItem(VERSION_HISTORY_KEY, JSON.stringify(history));
+  const serialized = JSON.stringify(history);
+  if (new TextEncoder().encode(serialized).byteLength > MAX_STORED_VERSION_HISTORY_BYTES) {
+    throw new Error("Version history exceeds the 5 MiB storage limit.");
+  }
+  storage.setItem(VERSION_HISTORY_KEY, serialized);
 }
 
 function diffWorkflowDetails(beforeWorkflows, afterWorkflows) {

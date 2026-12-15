@@ -145,6 +145,18 @@ function validateWorkflowCollection(workflows) {
   if (!Array.isArray(workflows) || workflows.length === 0 || workflows.length > 100) {
     return ["A workflow store must contain 1–100 workflows."];
   }
+  let serialized;
+  try {
+    serialized = JSON.stringify(workflows);
+  } catch (_) {
+    return ["Workflow collection must be JSON-serializable and at most 256 KiB."];
+  }
+  if (
+    typeof serialized !== "string" ||
+    new TextEncoder().encode(serialized).byteLength > MAX_STORED_WORKFLOW_BYTES
+  ) {
+    return ["Workflow collection must be JSON-serializable and at most 256 KiB."];
+  }
   const errors = [];
   const ids = new Set();
   workflows.forEach((workflow, index) => {

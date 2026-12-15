@@ -248,3 +248,23 @@ test("granular workflow diff rejects invalid workflow snapshots", () => {
   invalid[0].connections.push({ from: "missing", to: "n1" });
   assert.throws(() => diffWorkflowDetails(DEFAULT_WORKFLOWS, invalid), /existing nodes/);
 });
+
+
+test("persisted workflow and recovery snapshots reject oversized storage values", () => {
+  const storage = fakeStorage(" ".repeat(256 * 1024 + 1));
+  assert.deepEqual(loadWorkflows(storage), DEFAULT_WORKFLOWS);
+
+  const recoveryStorage = fakeStorage();
+  recoveryStorage.setItem(RECOVERY_KEY, " ".repeat(256 * 1024 + 1));
+  saveWorkflows(DEFAULT_WORKFLOWS, recoveryStorage);
+  recoveryStorage.setItem(RECOVERY_KEY, " ".repeat(256 * 1024 + 1));
+  assert.deepEqual(loadWorkflows(recoveryStorage), DEFAULT_WORKFLOWS);
+});
+
+test("oversized persisted version history falls back to a fresh valid snapshot", () => {
+  const storage = fakeStorage();
+  storage.setItem(VERSION_HISTORY_KEY, " ".repeat(5 * 1024 * 1024 + 1));
+  const history = loadVersionHistory(storage);
+  assert.equal(history.length, 1);
+  assert.deepEqual(history[0].workflows, DEFAULT_WORKFLOWS);
+});

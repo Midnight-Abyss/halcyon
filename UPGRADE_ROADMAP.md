@@ -146,3 +146,11 @@ A project-specific alternatives matrix and prioritized, non-linear implementatio
 - Added a pure `moveNode` operation with integer-offset validation, a fixed visible-canvas boundary, immutable updates, and full workflow validation.
 - Regression tests cover immutability, selected-node-only changes, canvas clamping, invalid offsets and missing node IDs.
 - This improves editor operation without a pointer device. A complete WCAG audit, screen-reader testing and keyboard-only end-to-end browser testing remain separate qualification work.
+
+
+## Implementation update — 2026-12-15 (undo/redo history validation)
+
+- Added a shared validator for in-memory undo/redo history state. It checks the history object shape, bounds retained past/future snapshots to the same 50-entry limit, and validates every workflow collection before cloning or transitioning state.
+- `recordHistory`, `undoHistory` and `redoHistory` now reject malformed state deterministically instead of relying on incidental property access or carrying invalid snapshots forward.
+- Added regressions for malformed containers, invalid past/present/future snapshots and excessive retained history.
+- This protects the local history transition API; it is not a tamper-evident audit log and does not make browser storage authoritative or trusted.

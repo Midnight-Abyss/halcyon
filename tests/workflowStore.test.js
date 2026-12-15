@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { STORAGE_KEY, RECOVERY_KEY, VERSION_HISTORY_KEY, DEFAULT_WORKFLOWS, MAX_WORKFLOW_EXPORT_BYTES, MAX_HISTORY_ENTRIES, MAX_VERSION_SNAPSHOTS, validateWorkflow, loadWorkflows, saveWorkflows, exportWorkflows, importWorkflows, connectNodes, removeNode, createHistoryState, recordHistory, undoHistory, redoHistory, createVersionSnapshot, createVersionHistory, recordVersion, diffVersions, diffWorkflowDetails, restoreVersion, loadVersionHistory, saveVersionHistory, moveNode } from "../src/lib/workflowStore.js";
+import { STORAGE_KEY, RECOVERY_KEY, VERSION_HISTORY_KEY, DEFAULT_WORKFLOWS, MAX_WORKFLOW_EXPORT_BYTES, MAX_HISTORY_ENTRIES, MAX_VERSION_SNAPSHOTS, validateWorkflow, loadWorkflows, saveWorkflows, exportWorkflows, importWorkflows, connectNodes, removeNode, createHistoryState, validateHistoryState, recordHistory, undoHistory, redoHistory, createVersionSnapshot, createVersionHistory, recordVersion, diffVersions, diffWorkflowDetails, restoreVersion, loadVersionHistory, saveVersionHistory, moveNode } from "../src/lib/workflowStore.js";
 
 function fakeStorage(initial = null) {
   const values = new Map();

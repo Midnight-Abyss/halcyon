@@ -507,4 +507,29 @@ function removeNode(workflow, nodeId) {
   return next;
 }
 
-export { STORAGE_KEY, RECOVERY_KEY, DEFAULT_WORKFLOWS, MAX_WORKFLOW_EXPORT_BYTES, MAX_HISTORY_ENTRIES, VERSION_HISTORY_KEY, MAX_VERSION_SNAPSHOTS, validateWorkflow, validateWorkflowCollection, loadWorkflows, saveWorkflows, exportWorkflows, importWorkflows, createWorkflow, connectNodes, removeNode, createHistoryState, recordHistory, undoHistory, redoHistory, createVersionSnapshot, createVersionHistory, recordVersion, diffVersions, diffWorkflowDetails, restoreVersion, loadVersionHistory, saveVersionHistory };
+function moveNode(workflow, nodeId, deltaX, deltaY) {
+  if (!workflow || !Array.isArray(workflow.nodes)) {
+    throw new Error("A valid workflow is required.");
+  }
+  if (!Number.isInteger(deltaX) || !Number.isInteger(deltaY) ||
+      Math.abs(deltaX) > 1000 || Math.abs(deltaY) > 1000 ||
+      (deltaX === 0 && deltaY === 0)) {
+    throw new Error("Node movement must use non-zero integer offsets within ±1,000.");
+  }
+  if (!workflow.nodes.some((node) => node.id === nodeId)) {
+    throw new Error("Node does not exist.");
+  }
+  const next = {
+    ...workflow,
+    nodes: workflow.nodes.map((node) => node.id !== nodeId ? node : {
+      ...node,
+      x: Math.max(0, Math.min(640, node.x + deltaX)),
+      y: Math.max(0, Math.min(330, node.y + deltaY))
+    })
+  };
+  const errors = validateWorkflow(next);
+  if (errors.length) throw new Error(errors.join(" "));
+  return next;
+}
+
+export { STORAGE_KEY, RECOVERY_KEY, DEFAULT_WORKFLOWS, MAX_WORKFLOW_EXPORT_BYTES, MAX_HISTORY_ENTRIES, VERSION_HISTORY_KEY, MAX_VERSION_SNAPSHOTS, validateWorkflow, validateWorkflowCollection, loadWorkflows, saveWorkflows, exportWorkflows, importWorkflows, createWorkflow, connectNodes, removeNode, moveNode, createHistoryState, recordHistory, undoHistory, redoHistory, createVersionSnapshot, createVersionHistory, recordVersion, diffVersions, diffWorkflowDetails, restoreVersion, loadVersionHistory, saveVersionHistory };

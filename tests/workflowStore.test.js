@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { STORAGE_KEY, RECOVERY_KEY, VERSION_HISTORY_KEY, DEFAULT_WORKFLOWS, MAX_WORKFLOW_EXPORT_BYTES, MAX_HISTORY_ENTRIES, MAX_VERSION_SNAPSHOTS, validateWorkflow, loadWorkflows, saveWorkflows, exportWorkflows, importWorkflows, connectNodes, removeNode, createHistoryState, recordHistory, undoHistory, redoHistory, createVersionSnapshot, createVersionHistory, recordVersion, diffVersions, diffWorkflowDetails, restoreVersion, loadVersionHistory, saveVersionHistory } from "../src/lib/workflowStore.js";
+import { STORAGE_KEY, RECOVERY_KEY, VERSION_HISTORY_KEY, DEFAULT_WORKFLOWS, MAX_WORKFLOW_EXPORT_BYTES, MAX_HISTORY_ENTRIES, MAX_VERSION_SNAPSHOTS, validateWorkflow, loadWorkflows, saveWorkflows, exportWorkflows, importWorkflows, connectNodes, removeNode, createHistoryState, recordHistory, undoHistory, redoHistory, createVersionSnapshot, createVersionHistory, recordVersion, diffVersions, diffWorkflowDetails, restoreVersion, loadVersionHistory, saveVersionHistory, moveNode } from "../src/lib/workflowStore.js";
 
 function fakeStorage(initial = null) {
   const values = new Map();
@@ -267,4 +267,41 @@ test("oversized persisted version history falls back to a fresh valid snapshot",
   const history = loadVersionHistory(storage);
   assert.equal(history.length, 1);
   assert.deepEqual(history[0].workflows, DEFAULT_WORKFLOWS);
+});
+
+
+test("moveNode changes only the selected node and preserves the original workflow", () => {
+  const workflow = structuredClone(DEFAULT_WORKFLOWS[0]);
+  const original = structuredClone(workflow);
+  const moved = moveNode(workflow, "n1", 20, 0);
+
+  assert.equal(moved.nodes.find((node) => node.id === "n1").x,
+    original.nodes.find((node) => node.id === "n1").x + 20);
+  assert.deepEqual(moved.nodes.filter((node) => node.id !== "n1"),
+    original.nodes.filter((node) => node.id !== "n1"));
+  assert.deepEqual(workflow, original);
+  assert.deepEqual(validateWorkflow(moved), []);
+});
+
+test("moveNode clamps positions to the visible editor canvas", () => {
+  const workflow = structuredClone(DEFAULT_WORKFLOWS[0]);
+  workflow.nodes[0].x = 0;
+  workflow.nodes[0].y = 0;
+  const moved = moveNode(workflow, workflow.nodes[0].id, -20, -20);
+  assert.equal(moved.nodes[0].x, 0);
+  assert.equal(moved.nodes[0].y, 0);
+
+  workflow.nodes[0].x = 640;
+  workflow.nodes[0].y = 330;
+  const movedToMaximum = moveNode(workflow, workflow.nodes[0].id, 20, 20);
+  assert.equal(movedToMaximum.nodes[0].x, 640);
+  assert.equal(movedToMaximum.nodes[0].y, 330);
+});
+
+test("moveNode rejects invalid offsets and unknown node IDs", () => {
+  const workflow = structuredClone(DEFAULT_WORKFLOWS[0]);
+  for (const [dx, dy] of [[0, 0], [1.5, 0], [0, Number.NaN], [1001, 0]]) {
+    assert.throws(() => moveNode(workflow, workflow.nodes[0].id, dx, dy), /integer offsets/);
+  }
+  assert.throws(() => moveNode(workflow, "missing", 20, 0), /Node does not exist/);
 });

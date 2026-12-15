@@ -259,13 +259,27 @@ const MAX_VERSION_SNAPSHOTS = 20;
 
 function validateVersionSnapshot(snapshot) {
   if (!snapshot || typeof snapshot !== "object" ||
-      typeof snapshot.id !== "string" || !snapshot.id.trim() ||
-      typeof snapshot.label !== "string" || snapshot.label.length > 120 ||
-      typeof snapshot.createdAt !== "string" ||
-      !Number.isFinite(Date.parse(snapshot.createdAt))) {
+      typeof snapshot.id !== "string" || !snapshot.id.trim() || snapshot.id.length > 128 ||
+      typeof snapshot.label !== "string" || !snapshot.label.trim() || snapshot.label.length > 120 ||
+      !isValidTimestamp(snapshot.createdAt)) {
     return ["Version snapshot metadata is invalid."];
   }
   return validateWorkflowCollection(snapshot.workflows);
+}
+
+function validateVersionHistory(history) {
+  if (!Array.isArray(history) || history.length === 0 ||
+      history.length > MAX_VERSION_SNAPSHOTS) {
+    return ["Version history must contain 1–20 snapshots."];
+  }
+  const ids = new Set();
+  for (const snapshot of history) {
+    const errors = validateVersionSnapshot(snapshot);
+    if (errors.length) return errors;
+    if (ids.has(snapshot.id)) return ["Version history contains duplicate snapshot IDs."];
+    ids.add(snapshot.id);
+  }
+  return [];
 }
 
 function createVersionSnapshot(workflows, metadata = {}) {
@@ -288,8 +302,8 @@ function createVersionHistory(workflows) {
 }
 
 function recordVersion(history, workflows, metadata = {}) {
-  if (!Array.isArray(history) || history.length > MAX_VERSION_SNAPSHOTS ||
-      history.some((snapshot) => validateVersionSnapshot(snapshot).length)) {
+  if (history.length > MAX_VERSION_SNAPSHOTS ||
+      (history.length > 0 && validateVersionHistory(history).length)) {
     throw new Error("Version history is invalid.");
   }
   const latest = history[history.length - 1];
@@ -351,9 +365,7 @@ function loadVersionHistory(storage = globalThis.localStorage, fallback = DEFAUL
       return createVersionHistory(fallback);
     }
     const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed) || parsed.length === 0 ||
-        parsed.length > MAX_VERSION_SNAPSHOTS ||
-        parsed.some((snapshot) => validateVersionSnapshot(snapshot).length)) {
+    if (validateVersionHistory(parsed).length) {
       return createVersionHistory(fallback);
     }
     return clone(parsed);
@@ -364,9 +376,7 @@ function loadVersionHistory(storage = globalThis.localStorage, fallback = DEFAUL
 
 function saveVersionHistory(history, storage = globalThis.localStorage) {
   if (!storage) throw new Error("Local storage is unavailable.");
-  if (!Array.isArray(history) || history.length === 0 ||
-      history.length > MAX_VERSION_SNAPSHOTS ||
-      history.some((snapshot) => validateVersionSnapshot(snapshot).length)) {
+  if (validateVersionHistory(history).length) {
     throw new Error("Version history is invalid.");
   }
   const serialized = JSON.stringify(history);

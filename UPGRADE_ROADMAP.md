@@ -138,3 +138,11 @@ A project-specific alternatives matrix and prioritized, non-linear implementatio
 - Version-history loading is capped at 5 MiB; oversized state falls back to a fresh validated history. Saving also refuses to write a history exceeding that bound.
 - Added regression coverage for oversized primary workflow state, oversized recovery state and oversized version history.
 - Boundary: browser storage has already materialized the string before application validation; these limits bound parsing, cloning and downstream validation work, not the browser's underlying storage allocation. This is client-side data integrity, not an authenticated server-side workflow execution boundary.
+
+
+## Implementation update — 2026-12-15 (keyboard-operable node positioning)
+
+- Added four labeled, keyboard-focusable controls to move each workflow node left/right/up/down without drag-and-drop.
+- Added a pure `moveNode` operation with integer-offset validation, a fixed visible-canvas boundary, immutable updates, and full workflow validation.
+- Regression tests cover immutability, selected-node-only changes, canvas clamping, invalid offsets and missing node IDs.
+- This improves editor operation without a pointer device. A complete WCAG audit, screen-reader testing and keyboard-only end-to-end browser testing remain separate qualification work.

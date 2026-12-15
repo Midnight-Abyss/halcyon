@@ -387,3 +387,21 @@ test("version history rejects duplicate IDs and non-RFC3339 timestamps", () => {
   malformedTime.createdAt = "2026-02-30T10:00:00Z";
   assert.throws(() => saveVersionHistory([malformedTime], storage), /Version history is invalid/);
 });
+
+
+
+test("workflow save remains recoverable when journal cleanup fails after primary commit", () => {
+  const storage = fakeStorage();
+  const changed = structuredClone(DEFAULT_WORKFLOWS);
+  changed[0].name = "Committed with stale recovery journal";
+  const removeItem = storage.removeItem;
+  storage.removeItem = (key) => {
+    if (key === RECOVERY_KEY) throw new Error("simulated journal cleanup failure");
+    removeItem(key);
+  };
+
+  assert.throws(() => saveWorkflows(changed, storage), /journal cleanup failure/);
+  assert.deepEqual(JSON.parse(storage.read()).workflows, changed);
+  assert.ok(storage.read(RECOVERY_KEY));
+  assert.deepEqual(loadWorkflows(storage), changed);
+});

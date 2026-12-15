@@ -305,3 +305,26 @@ test("moveNode rejects invalid offsets and unknown node IDs", () => {
   }
   assert.throws(() => moveNode(workflow, "missing", 20, 0), /Node does not exist/);
 });
+
+
+test("undo and redo reject malformed or oversized history before cloning snapshots", () => {
+  const valid = createHistoryState(DEFAULT_WORKFLOWS);
+  const invalidSnapshot = structuredClone(DEFAULT_WORKFLOWS);
+  invalidSnapshot[0].connections.push({ from: "missing", to: "n1" });
+
+  for (const malformed of [
+    null,
+    { past: {}, present: DEFAULT_WORKFLOWS, future: [] },
+    { past: [invalidSnapshot], present: DEFAULT_WORKFLOWS, future: [] },
+    { past: [], present: invalidSnapshot, future: [] },
+    { past: [], present: DEFAULT_WORKFLOWS, future: [invalidSnapshot] },
+    { past: Array.from({ length: MAX_HISTORY_ENTRIES + 1 }, () => DEFAULT_WORKFLOWS),
+      present: DEFAULT_WORKFLOWS, future: [] }
+  ]) {
+    assert.throws(() => undoHistory(malformed), /history|History|snapshot|workflow/i);
+    assert.throws(() => redoHistory(malformed), /history|History|snapshot|workflow/i);
+    assert.throws(() => recordHistory(malformed, DEFAULT_WORKFLOWS), /history|History|snapshot|workflow/i);
+  }
+
+  assert.deepEqual(validateHistoryState(valid), []);
+});

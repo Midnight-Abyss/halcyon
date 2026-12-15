@@ -3,7 +3,7 @@
 An XR collaboration prototype with CRM, contract, meeting, and workflow interfaces.
 
 
-AI-powered XR collaboration platform with CRM, contract generation, meeting room, and workflow automation.
+A React/TypeScript interface prototype for CRM, contract, meeting-room and workflow concepts. The current repository primarily implements frontend UI and local workflow editing; it is not a deployed XR collaboration service.
 
 ## Tech Stack
 
@@ -20,12 +20,13 @@ npm run dev
 
 ## Features
 
-- AI Assistant integration
-- CRM panel
-- Contract generator
-- VR/Meeting room interface
-- Voice controls
-- Workflow editor
+- CRM interface prototype
+- Contract-generation interface prototype
+- Meeting-room / XR interface prototype
+- Voice-control interface elements
+- Workflow editor with validated browser-local workflow definitions
+
+The repository does not currently demonstrate a connected AI service, live voice transport, XR session infrastructure, contract-signing provider, CRM backend, or workflow execution service. Treat those screens as prototype interfaces until an integration is implemented and independently tested.
 
 
 ## Workflow editor status

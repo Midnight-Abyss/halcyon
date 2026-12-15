@@ -347,3 +347,21 @@ test("undo history rejects non-serializable retained state", () => {
   assert.match(validateHistoryState(cyclic).join(" "), /JSON-serializable/);
   assert.throws(() => undoHistory(cyclic), /JSON-serializable/);
 });
+
+
+test("workflow collection rejects oversized extension fields before clone and history creation", () => {
+  const oversized = structuredClone(DEFAULT_WORKFLOWS);
+  oversized[0].extensionPayload = "x".repeat(MAX_WORKFLOW_EXPORT_BYTES + 1);
+  assert.throws(() => createHistoryState(oversized), /256 KiB/);
+  assert.throws(() => exportWorkflows(oversized), /256 KiB/);
+});
+
+test("workflow collection rejects cyclic and non-JSON extension state", () => {
+  const cyclic = structuredClone(DEFAULT_WORKFLOWS);
+  cyclic[0].extensionState = cyclic;
+  assert.throws(() => createHistoryState(cyclic), /JSON-serializable/);
+
+  const bigint = structuredClone(DEFAULT_WORKFLOWS);
+  bigint[0].extensionValue = 1n;
+  assert.throws(() => createHistoryState(bigint), /JSON-serializable/);
+});

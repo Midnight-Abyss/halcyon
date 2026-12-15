@@ -130,3 +130,11 @@ A project-specific alternatives matrix and prioritized, non-linear implementatio
 - Tightened persisted workflow timestamps to require an RFC 3339 date-time with an explicit UTC designator or numeric offset.
 - Rejects local-time timestamps, invalid calendar dates, out-of-range clock fields and malformed offsets before workflow persistence/import.
 - Added positive UTC/offset cases and negative regression cases. This is schema validation only; it does not add a server-side identity boundary or execution engine.
+
+
+## Implementation update — 2026-12-15 (bounded persisted workflow state)
+
+- Persisted workflow and recovery snapshots are rejected when their UTF-8 representation exceeds 256 KiB, before JSON parsing and graph validation.
+- Version-history loading is capped at 5 MiB; oversized state falls back to a fresh validated history. Saving also refuses to write a history exceeding that bound.
+- Added regression coverage for oversized primary workflow state, oversized recovery state and oversized version history.
+- Boundary: browser storage has already materialized the string before application validation; these limits bound parsing, cloning and downstream validation work, not the browser's underlying storage allocation. This is client-side data integrity, not an authenticated server-side workflow execution boundary.

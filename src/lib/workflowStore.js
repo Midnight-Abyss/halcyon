@@ -43,6 +43,23 @@ function clone(value) {
   return JSON.parse(JSON.stringify(value));
 }
 
+function isValidTimestamp(value) {
+  if (typeof value !== "string") return false;
+  const match = value.match(
+    /^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2}):(\\d{2})(?:\\.\\d{1,3})?(Z|[+-](?:0\\d|1\\d|2[0-3]):[0-5]\\d)$/
+  );
+  if (!match || !Number.isFinite(Date.parse(value))) return false;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const hour = Number(match[4]);
+  const minute = Number(match[5]);
+  const second = Number(match[6]);
+  const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  return month >= 1 && month <= 12 && day >= 1 && day <= daysInMonth &&
+    hour <= 23 && minute <= 59 && second <= 59;
+}
+
 function validateWorkflow(workflow) {
   const errors = [];
   if (!workflow || typeof workflow !== "object") return ["Workflow must be an object."];
@@ -63,8 +80,7 @@ function validateWorkflow(workflow) {
       )) {
     errors.push("Workflow settings must define boolean autoExecute, notifications and activityLog values.");
   }
-  if (typeof workflow.lastModified !== "string" ||
-      !Number.isFinite(Date.parse(workflow.lastModified))) {
+  if (!isValidTimestamp(workflow.lastModified)) {
     errors.push("Workflow lastModified must be a valid timestamp.");
   }
   if (!Array.isArray(workflow.nodes) || workflow.nodes.length === 0 || workflow.nodes.length > 100) errors.push("Workflow must contain 1–100 nodes.");

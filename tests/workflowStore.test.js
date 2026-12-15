@@ -328,3 +328,22 @@ test("undo and redo reject malformed or oversized history before cloning snapsho
 
   assert.deepEqual(validateHistoryState(valid), []);
 });
+
+
+test("undo history rejects aggregate serialized state above the 5 MiB ceiling", () => {
+  const oversized = createHistoryState(DEFAULT_WORKFLOWS);
+  oversized.present[0].extensionPayload = "x".repeat(5 * 1024 * 1024 + 1);
+
+  assert.match(validateHistoryState(oversized).join(" "), /5 MiB/);
+  assert.throws(() => undoHistory(oversized), /5 MiB/);
+  assert.throws(() => redoHistory(oversized), /5 MiB/);
+  assert.throws(() => recordHistory(oversized, DEFAULT_WORKFLOWS), /5 MiB/);
+});
+
+
+test("undo history rejects non-serializable retained state", () => {
+  const cyclic = createHistoryState(DEFAULT_WORKFLOWS);
+  cyclic.present[0].extensionState = cyclic;
+  assert.match(validateHistoryState(cyclic).join(" "), /JSON-serializable/);
+  assert.throws(() => undoHistory(cyclic), /JSON-serializable/);
+});

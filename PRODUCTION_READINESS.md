@@ -6,7 +6,7 @@
 ## What is established
 - The workflow editor and client-side validation provide a usable frontend prototype.
 - Workflow persistence validates snapshot schema, maintains bounded version history and uses a recovery journal around local-storage writes.
-- Regression tests exercise corrupted snapshots, primary-write failures, journal-cleanup failure after the primary commit, and repeated promotion failure under storage quota errors. The last validated pending workflow remains readable when promotion fails. Exact-head CI run `49659453289` passed frontend tests, lint and production build.
+- Regression tests exercise corrupted snapshots, primary-write failures, journal-cleanup failure after the primary commit, and repeated promotion failure under storage quota errors. The last validated pending workflow remains readable when promotion fails. Exact-head CI run `49660935166` passed frontend tests, lint and production build.
 - The assistant panel no longer presents fabricated sentiment, engagement or closing-probability values as live analytics. It clearly reports that no AI provider is connected.
 - Exact-head CI run `49649938697` passed workflow-store tests, lint and production build.
 - Assessed source revision: `694e3d20fd8208d23efb4eab1bde0b91d34b4054`.

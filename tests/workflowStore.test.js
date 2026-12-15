@@ -405,3 +405,38 @@ test("workflow save remains recoverable when journal cleanup fails after primary
   assert.ok(storage.read(RECOVERY_KEY));
   assert.deepEqual(loadWorkflows(storage), changed);
 });
+
+
+test("workflow save remains recoverable when journal cleanup fails after primary commit", () => {
+  const storage = fakeStorage();
+  const changed = structuredClone(DEFAULT_WORKFLOWS);
+  changed[0].name = "Committed with stale recovery journal";
+  const removeItem = storage.removeItem;
+  let failCleanup = true;
+  storage.removeItem = (key) => {
+    if (key === RECOVERY_KEY && failCleanup) {
+      failCleanup = false;
+      throw new Error("simulated journal cleanup failure");
+    }
+    removeItem(key);
+  };
+
+  assert.throws(() => saveWorkflows(changed, storage), /journal cleanup failure/);
+  assert.equal(JSON.parse(storage.read()).workflows[0].name, changed[0].name);
+  assert.ok(storage.read(RECOVERY_KEY));
+  assert.equal(loadWorkflows(storage)[0].name, changed[0].name);
+  assert.equal(storage.read(RECOVERY_KEY), null);
+});
+
+test("workflow recovery remains readable when promotion repeatedly fails", () => {
+  const storage = fakeStorage();
+  const changed = structuredClone(DEFAULT_WORKFLOWS);
+  changed[0].name = "Pending promotion retry";
+  storage.setItem(RECOVERY_KEY, JSON.stringify({ version: 1, workflows: changed }));
+  storage.setItem = () => {
+    throw new Error("simulated persistent storage quota");
+  };
+
+  assert.equal(loadWorkflows(storage)[0].name, changed[0].name);
+  assert.ok(storage.read(RECOVERY_KEY));
+});

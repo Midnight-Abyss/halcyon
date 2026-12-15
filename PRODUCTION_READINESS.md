@@ -5,12 +5,15 @@
 
 ## What is established
 - The workflow editor and client-side validation provide a usable frontend prototype.
+- Workflow persistence validates snapshot schema, maintains bounded version history and uses a recovery journal around local-storage writes.
+- Regression tests exercise corrupted snapshots, primary-write failures and the case where the primary commit succeeds but recovery-journal cleanup fails; the latter remains recoverable on the next load.
 - The assistant panel no longer presents fabricated sentiment, engagement or closing-probability values as live analytics. It clearly reports that no AI provider is connected.
-- Assessed source revision: `b04b573956c42516c42316b6edb40b699fd174e9`.
+- Exact-head CI run `49649938697` passed workflow-store tests, lint and production build.
+- Assessed source revision: `694e3d20fd8208d23efb4eab1bde0b91d34b4054`.
 
 ## Tier 4 blockers
 1. No production backend, authentication/authorization service, tenant isolation or server-side data model has been qualified.
-2. Workflow persistence, concurrency control, audit history and recovery are not established as durable backend guarantees.
+2. Local-storage recovery is a browser-local resilience mechanism, not a durable backend transaction, multi-user concurrency guarantee or cross-device recovery system.
 3. No AI provider integration is configured; demo suggestions are not generated from deal data.
 4. Add threat modeling, API authorization tests, data retention/privacy controls, observability, deployment/rollback and backup/restore procedures.
 5. Add end-to-end browser tests and independent security review.

@@ -3,6 +3,7 @@ import { Play, Plus, Settings, Trash2, Zap, MessageSquare, Clock, CheckCircle, G
 import {
   connectNodes,
   removeNode,
+  moveNode,
   createWorkflow,
   createHistoryState,
   recordHistory,
@@ -274,6 +275,19 @@ const WorkflowEditor: React.FC = () => {
     }
   };
 
+  const moveSelectedNode = (nodeId: string, deltaX: number, deltaY: number) => {
+    if (!selectedWorkflow) return;
+    try {
+      const next = moveNode(selectedWorkflow, nodeId, deltaX, deltaY);
+      updateSelected({ nodes: next.nodes });
+      setNotice('Node position updated and saved locally.');
+      setNoticeIsError(false);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : 'Unable to move node.');
+      setNoticeIsError(true);
+    }
+  };
+
   if (!selectedWorkflow) return <div className="p-8 text-white">No workflow is available.</div>;
 
   const validationErrors = validateWorkflow(selectedWorkflow);
@@ -486,9 +500,15 @@ const WorkflowEditor: React.FC = () => {
                       <div className="flex items-center gap-2 mb-2">
                         <Icon className="w-4 h-4 text-white" />
                         <span className="text-white text-xs uppercase tracking-wide">{node.type}</span>
-                        <button onClick={() => deleteNode(node.id)} className="ml-auto p-1 rounded bg-black/20 hover:bg-black/40" aria-label={`Delete ${node.title}`}>
-                          <Trash2 className="w-3 h-3 text-white" />
-                        </button>
+                        <div className="ml-auto flex items-center gap-1">
+                          <button type="button" onClick={() => moveSelectedNode(node.id, -20, 0)} className="rounded bg-black/20 px-1.5 py-1 text-xs text-white hover:bg-black/40 focus:outline-none focus:ring-2 focus:ring-white" aria-label={`Move ${node.title} left`} title="Move left">←</button>
+                          <button type="button" onClick={() => moveSelectedNode(node.id, 20, 0)} className="rounded bg-black/20 px-1.5 py-1 text-xs text-white hover:bg-black/40 focus:outline-none focus:ring-2 focus:ring-white" aria-label={`Move ${node.title} right`} title="Move right">→</button>
+                          <button type="button" onClick={() => moveSelectedNode(node.id, 0, -20)} className="rounded bg-black/20 px-1.5 py-1 text-xs text-white hover:bg-black/40 focus:outline-none focus:ring-2 focus:ring-white" aria-label={`Move ${node.title} up`} title="Move up">↑</button>
+                          <button type="button" onClick={() => moveSelectedNode(node.id, 0, 20)} className="rounded bg-black/20 px-1.5 py-1 text-xs text-white hover:bg-black/40 focus:outline-none focus:ring-2 focus:ring-white" aria-label={`Move ${node.title} down`} title="Move down">↓</button>
+                          <button type="button" onClick={() => deleteNode(node.id)} className="rounded bg-black/20 p-1 hover:bg-black/40 focus:outline-none focus:ring-2 focus:ring-white" aria-label={`Delete ${node.title}`}>
+                            <Trash2 className="w-3 h-3 text-white" />
+                          </button>
+                        </div>
                       </div>
                       <input
                         aria-label={`Node title ${node.id}`}

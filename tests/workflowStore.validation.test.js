@@ -45,3 +45,25 @@ test("workflow triggers enforce bounded text values", () => {
   workflow.triggers = ["x".repeat(501)];
   assert.ok(validateWorkflow(workflow).some((error) => error.includes("Workflow triggers")));
 });
+
+
+test("workflow lastModified requires a valid RFC 3339 timestamp with timezone", () => {
+  const workflow = structuredClone(DEFAULT_WORKFLOWS[0]);
+  for (const invalid of [
+    "2026-12-14T00:00:00",
+    "2026-02-30T00:00:00Z",
+    "2026-12-14T25:00:00Z",
+    "2026-12-14T00:00:00+25:00",
+    "not-a-timestamp"
+  ]) {
+    workflow.lastModified = invalid;
+    assert.ok(
+      validateWorkflow(workflow).some((error) => error.includes("lastModified")),
+      invalid
+    );
+  }
+  workflow.lastModified = "2026-12-14T00:00:00.000Z";
+  assert.equal(validateWorkflow(workflow).some((error) => error.includes("lastModified")), false);
+  workflow.lastModified = "2026-12-14T05:30:00+05:30";
+  assert.equal(validateWorkflow(workflow).some((error) => error.includes("lastModified")), false);
+});

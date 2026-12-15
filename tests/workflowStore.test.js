@@ -365,3 +365,25 @@ test("workflow collection rejects cyclic and non-JSON extension state", () => {
   bigint[0].extensionValue = 1n;
   assert.throws(() => createHistoryState(bigint), /JSON-serializable/);
 });
+
+
+test("version history rejects duplicate IDs and non-RFC3339 timestamps", () => {
+  const first = createVersionSnapshot(DEFAULT_WORKFLOWS, {
+    id: "rotation-check-1",
+    createdAt: "2026-12-15T10:00:00Z",
+    label: "Initial"
+  });
+  const duplicate = structuredClone(first);
+  duplicate.label = "Duplicate ID";
+
+  const storage = fakeStorage();
+  assert.throws(() => saveVersionHistory([first, duplicate], storage), /Version history is invalid/);
+  storage.setItem(VERSION_HISTORY_KEY, JSON.stringify([first, duplicate]));
+  assert.equal(loadVersionHistory(storage).length, 1);
+  assert.equal(loadVersionHistory(storage)[0].label, "Initial");
+
+  const malformedTime = structuredClone(first);
+  malformedTime.id = "rotation-check-2";
+  malformedTime.createdAt = "2026-02-30T10:00:00Z";
+  assert.throws(() => saveVersionHistory([malformedTime], storage), /Version history is invalid/);
+});
